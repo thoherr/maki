@@ -624,7 +624,7 @@ Cloud vision APIs that implement the OpenAI chat completions format can also be 
 ```toml
 [vlm]
 endpoint = "https://api.openai.com"
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 ```
 
 OpenAI requires an API key, which MAKI does not send (see the note on authentication below). Charged per image; see OpenAI's current pricing.
@@ -649,8 +649,8 @@ model = "<current Together vision model>"   # check docs.together.ai
 
 Together AI requires an API key as well (see the note below).
 
-Cloud model rosters rotate quickly (OpenAI's `gpt-4o`, its GPT-5.x line, and the Llama 3.2
-vision previews once listed here have all been retired) -- always take
+Cloud model rosters rotate quickly (OpenAI's `gpt-4o`, its original `gpt-5` models, and the Llama 3.2
+vision previews once listed here have all been retired or are being retired) -- always take
 the exact identifier from the provider's current model list.
 
 > **Note on authentication:** MAKI sends its requests without an authentication header and reads no API key from the environment. An endpoint that needs a key (all three above) must be reached through a local proxy that adds the `Authorization` header; point `endpoint` at the proxy. Native API key support may be added in a future version.

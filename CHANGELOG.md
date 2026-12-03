@@ -2,6 +2,19 @@
 
 All notable changes to the Digital Asset Manager are documented here.
 
+## Unreleased
+
+### Documentation
+
+- **AI model currency check (2026-12-03).** VLM guide, ingest guide and
+  configuration reference: OpenAI example ids updated to the current
+  `gpt-6.2-astra` / `gpt-6.2-sol` line, Ollama version reference moved
+  to v0.40.x, new untested local vision models listed (Bonsai 2,
+  Inkling 2 Mini, LFM3-VL details), cloud-only Ollama tags and decision
+  models called out as unsuitable, Moondream 3 and Qwen4 availability
+  notes. No change to defaults: `qwen2.5vl:3b`, `siglip-vit-b16-256`,
+  YuNet and ArcFace all remain available at their download locations.
+
 ## v4.14.0 (2026-11-18)
 
 Facet sidebar, web search fixes, and the first part of architecture

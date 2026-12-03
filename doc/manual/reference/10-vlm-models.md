@@ -91,9 +91,11 @@ All timings measured on Apple M3 Pro (18 GB) with Ollama, using preview images (
 SmolVLM was previously listed here; it has been removed from the Ollama
 library (`ollama pull smolvlm` no longer resolves — only
 community-namespaced re-uploads remain), and Moondream / Gemma 4 E2B
-cover the same niche. Moondream 3 (a 9B-MoE preview with much stronger
-visual reasoning) exists on HuggingFace but is not in the Ollama library
-yet.
+cover the same niche. Moondream 3 (a 9B mixture-of-experts model with
+2B active, much stronger visual reasoning; a 3.1 revision is on
+HuggingFace) is still not in the Ollama library as of December 2026 --
+the vendor's own local path is its Photon engine, which does not speak
+either of the HTTP APIs MAKI uses.
 
 ### Large / High Quality
 
@@ -140,7 +142,11 @@ mis-parsed image input via the wrong parser; fixed within days), and
 A/B it against your current model on your own photos before switching
 the default. The related `qwen3.8-flash-next` (a 125 B MoE with 6 B
 active, vision-capable, 105–120 GB on disk) is a preview of the Qwen4
-architecture and out of reach for ordinary workstations.
+architecture and out of reach for ordinary workstations. As of early
+December 2026 there are no open Qwen4 weights on HuggingFace and no
+`qwen4` entry in the Ollama library, and Qwen3.8 has not gained a
+smaller size -- Qwen3.8 remains the newest open generation, Qwen3.5 the
+newest with everyday sizes.
 
 **Not a VLM: Qwen-Image.** Alibaba's *Qwen-Image* line (2.1 as of
 September 2026) is a diffusion model for generating and editing images,
@@ -155,7 +161,7 @@ and **Qwen3.8** runs on the native engine with vision wired up (on
 v0.32.14+, see above). **Qwen3.6** image input was *not* wired up in
 Ollama through mid-2026 (text generation worked, the vision projector
 wasn't loaded); the library rebuilt every `qwen3.6` tag in late August
-2026 and, as of late October 2026, lists image input on all 35 of them,
+2026 and, as of late 2026, lists image input on all 35 of them,
 with the main tags refreshed again in early October. We haven't
 re-verified it on our own hardware, so treat it as "works on current
 Ollama, confirm before a batch run" — or use llama.cpp / LM Studio,
@@ -163,12 +169,33 @@ where Qwen3.6 vision has worked all along. Quick test for any new model: describ
 distinctive image (e.g. a sunset over water) — a generic answer that
 could fit any photo means vision isn't wired up.
 
-**New arrivals, untested (October 2026):** Ollama v0.40.10 added
-**Nemotron 3.5 Bolt E4B** (NVIDIA, a Gemma 4 E4B-based vision-language
-model) and v0.40.12 added Liquid AI's **LFM3-VL**. Both accept image
-input and sit in the same 4--8 GB class as `gemma4:e4b` / `qwen3.5:4b`;
-we have not evaluated them for photo descriptions yet, so they are
-listed here for completeness, not as recommendations.
+**New arrivals, untested (October--November 2026):** several local
+models with image input joined the Ollama library late in 2026. We have
+not evaluated any of them for photo descriptions yet, so they are listed
+here for completeness, not as recommendations:
+
+- **Nemotron 3.5 Bolt E4B** (`nemotron-3.5-bolt:e4b`, Ollama v0.40.10)
+  -- NVIDIA's Gemma 4 E4B-based vision-language model, same class as
+  `gemma4:e4b`.
+- **LFM3-VL** (`lfm3-vl`, v0.40.12; Linux and Windows from v0.40.13) --
+  Liquid AI's 2B on-device vision-language model, in the budget bracket
+  next to Moondream and `qwen3.5:2b`.
+- **Bonsai 2** (`bonsai-2:2b` / `:4b` / `:9b` / `:27b`) -- Prism ML's
+  ternary-weight vision models under Apache 2.0. The downloads are
+  unusually small for the parameter counts (about 0.9, 1.6, 3.2, and
+  8.3 GB), which makes the 9B and 27B interesting on machines that
+  cannot hold a Q4 model of that size.
+- **Inkling 2 Mini** (`inkling-2-mini`, v0.40.17) -- Thinking Machines'
+  26B mixture-of-experts model (5.4B active), about 20 GB, with image
+  input. Apple Silicon only at release.
+
+The largest newcomers of the same period (Inkling 2 Small, Tencent Hy4,
+Mistral Large 4, Kimi K3.1 Pro, GLM-5.4, Muse Spark Open) are published
+on Ollama as `:cloud` tags only: they run on Ollama's hosted service,
+not on your machine, so images leave your computer and usage is billed.
+The "decision" models that also carry a vision tag (`d1`, `d3`,
+`pplx-decider`, `autotrust-jev`) return choices and scores, not prose,
+and are no use for `maki describe`.
 
 ### Gemma 4 (Native Multimodal)
 
@@ -211,7 +238,7 @@ endpoint = "http://localhost:11434"
 model = "qwen2.5vl:3b"
 ```
 
-**Supported models:** All models with Ollama vision support — Qwen2.5-VL, Qwen3-VL, Qwen3.5, Qwen3.8, Gemma 3, Gemma 4, LLaVA, Moondream — and, on Ollama releases from late August 2026 onwards, Qwen3.6 (see the vision note above). Keep Ollama current (v0.34.x at the time of writing); most "vision silently missing" reports trace back to an old Ollama rather than the model.
+**Supported models:** All models with Ollama vision support — Qwen2.5-VL, Qwen3-VL, Qwen3.5, Qwen3.8, Gemma 3, Gemma 4, LLaVA, Moondream — and, on Ollama releases from late August 2026 onwards, Qwen3.6 (see the vision note above). Keep Ollama current (v0.40.x at the time of writing, December 2026); most "vision silently missing" reports trace back to an old Ollama rather than the model.
 
 **Concurrency:** Ollama handles one request at a time by default. For `concurrency > 1`, set `OLLAMA_NUM_PARALLEL` environment variable or increase `num_parallel` in Ollama's config.
 
@@ -297,14 +324,16 @@ Any OpenAI-compatible cloud API works. Note that cloud APIs charge per request a
 # maki.toml — example with a self-hosted proxy that adds auth
 [vlm]
 endpoint = "https://api.openai.com"
-model = "gpt-6-astra"        # or gpt-6.1-sol / gpt-6.1-terra / gpt-6-luna for cheaper tiers
+model = "gpt-6.2-astra"      # or gpt-6.2-sol / gpt-6.1-terra / gpt-6-luna for cheaper tiers
 ```
 
-Cloud model identifiers churn quickly (`gpt-4o` and the GPT-5.x line
-were both retired during 2026; `gpt-6-sol` became `gpt-6.1-sol` in
-October 2026) — check your provider's current model list rather than
-copying an identifier from documentation. As of late October 2026 every
-current OpenAI chat model accepts image input.
+Cloud model identifiers churn quickly (the original `gpt-5` models shut
+down on 11 December 2026 and the last dated `gpt-4o` snapshots follow in
+January 2027; the mid-tier id went from `gpt-6-sol` to `gpt-6.1-sol` to
+`gpt-6.2-sol` within a few months) — check your provider's current
+model list rather than copying an identifier from documentation. As of
+early December 2026 every current OpenAI chat model accepts image
+input.
 
 ---
 
