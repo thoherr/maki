@@ -187,6 +187,47 @@ fn relocate_batch_dry_run() {
     assert!(!vol2.join("dry_batch.jpg").exists());
 }
 
+/// Batch relocate reports per-asset failures in the summary and in the
+/// exit status: 3 when every failure is "not found", 4 when every failure
+/// is an offline volume, 1 when they differ.
+#[test]
+fn relocate_batch_failures_set_exit_code() {
+    let dir = tempdir().unwrap();
+    let (root, vol1, vol2) = init_two_volumes(dir.path());
+
+    create_test_file(&vol1, "fail.jpg", b"batch relocate failure");
+    maki()
+        .current_dir(&root)
+        .args(["import", "--add-tag", "failbatch", vol1.to_str().unwrap()])
+        .assert()
+        .success();
+
+    // Unknown asset ID: not found.
+    maki()
+        .current_dir(&root)
+        .args(["relocate", "ffffffff", "--target", "vol2"])
+        .assert()
+        .code(3)
+        .stdout(predicate::str::contains("1 errors"))
+        .stderr(predicate::str::contains("1 of 1 asset(s) failed"));
+
+    // Target volume offline.
+    std::fs::remove_dir_all(&vol2).unwrap();
+    maki()
+        .current_dir(&root)
+        .args(["relocate", "--query", "tag:failbatch", "--target", "vol2"])
+        .assert()
+        .code(4);
+
+    // `--json` keeps the exit status and still prints the result object.
+    maki()
+        .current_dir(&root)
+        .args(["--json", "relocate", "--query", "tag:failbatch", "--target", "vol2"])
+        .assert()
+        .code(4)
+        .stdout(predicate::str::contains("\"errors\""));
+}
+
 #[test]
 fn update_location_moves_variant_path() {
     let dir = tempdir().unwrap();

@@ -8,7 +8,7 @@ if (window.damHelp) {
             { keys: 'Shift+\u2190 / \u2192', desc: 'Previous / next page' },
             { keys: 'Enter / l', desc: 'Open lightbox' },
             { keys: 'd', desc: 'Open detail page' },
-            { keys: 's', desc: 'Stroll from focused image' },
+            window.makiAiEnabled ? { keys: 's', desc: 'Stroll from focused image' } : null,
             { keys: 'Escape', desc: 'Clear selection / focus' }
         ]},
         { title: 'Selection', shortcuts: [
@@ -32,7 +32,7 @@ if (window.damHelp) {
             { keys: 'Click image', desc: 'Open detail page' },
             { keys: 'i', desc: 'Toggle info panel' },
             { keys: 'd', desc: 'Open detail page' },
-            { keys: 's', desc: 'Stroll from this image' },
+            window.makiAiEnabled ? { keys: 's', desc: 'Stroll from this image' } : null,
             { keys: 'Escape', desc: 'Close lightbox' }
         ]},
         { title: 'Zoom (smart preview)', shortcuts: [

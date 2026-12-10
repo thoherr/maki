@@ -107,6 +107,30 @@ fn verify_detects_corruption() {
         .stdout(predicate::str::contains("FAILED"));
 }
 
+/// Path mode reports a changed, tracked media file as FAILED (exit 1),
+/// the same as catalog mode — not as an untracked file.
+#[test]
+fn verify_path_detects_corruption() {
+    let dir = tempdir().unwrap();
+    let root = init_catalog(dir.path());
+    let file = create_test_file(&root, "corrupt_path.jpg", b"original data");
+
+    maki()
+        .current_dir(&root)
+        .args(["import", file.to_str().unwrap()])
+        .assert()
+        .success();
+
+    std::fs::write(&file, b"corrupted data!!!").unwrap();
+
+    maki()
+        .current_dir(&root)
+        .args(["verify", file.to_str().unwrap()])
+        .assert()
+        .code(1)
+        .stdout(predicate::str::contains("FAILED"));
+}
+
 #[test]
 fn verify_with_volume_flag() {
     let dir = tempdir().unwrap();

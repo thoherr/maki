@@ -1065,6 +1065,8 @@ Asset IDs support unique prefix matching. Batch mode reports per-asset progress 
 
 `--json` outputs the same result object for the single-asset and the batch form: `assets`, `copied`, `skipped`, `removed`, `errors`, and `dry_run`.
 
+**Exit codes**: 0 when every asset was relocated or needed nothing. The batch form continues past an asset that fails, prints the summary (or the `--json` object), and then exits 3 when every failure is "not found", 4 when every failure is an offline volume, and 1 otherwise. The single-asset form stops at the error with the same codes.
+
 ### EXAMPLES
 
 Copy an asset to an archive volume:
@@ -1206,7 +1208,7 @@ Generates preview thumbnails for assets. Standard image formats produce 800px JP
 
 **Without PATHS**: Iterates all catalog assets and generates previews for the best variant of each asset (developed image formats before RAW, then Export > Processed > Original > Alternate, file size tiebreak; a `preview_variant` override wins). Can be filtered with `--asset` or `--volume`.
 
-**With PATHS**: Resolves files on disk and looks up their variants in the catalog, generating previews only for those specific files.
+**With PATHS**: Resolves files on disk and looks up their variants in the catalog, generating previews only for those specific files. Each path must exist; the argument is not a search query (to select by query, pipe `maki search -q` into `generate-previews --asset`).
 
 Previews are stored in `previews/<hash-prefix>/<hash>.jpg`. Preview settings (max edge size, format, quality) are configured in the `[preview]` section of `maki.toml`.
 

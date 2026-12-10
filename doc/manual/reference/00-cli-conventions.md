@@ -128,6 +128,8 @@ This applies to both command arguments and filter values where asset IDs are exp
 | **3** | Not found: a referenced asset, volume, stack, collection or person does not exist (`no asset found matching '…'`). |
 | **4** | Volume offline: the operation needs a volume whose mount point is not present. |
 
+Batch commands that continue past a failing asset (`relocate --target`) still report it: the exit code is 3 or 4 when every failure is of that kind, 1 when they differ.
+
 `doctor` exits 0 when the catalog is consistent and after a `--repair` that fixed everything it found; `--json` output keeps the same exit status, so scripts can check either.
 
 

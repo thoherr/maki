@@ -499,7 +499,7 @@ Color labels can be rendered as colored borders around cells, small dots next to
 : Comma-separated metadata fields: `filename`, `name`, `date`, `rating`, `label`, `tags`, `format`, `id`, `dimensions`, `camera`, `lens`.
 
 **--sort \<ORDER\>**
-: Sort order: `date`, `name`, `rating`, `filename`.
+: Sort order: `date` (oldest first), `name` (asset name, else file name; case ignored), `rating` (highest first, unrated last), `filename` (case ignored). Without it, cells keep the search order. Combined with `--group-by`, cells are sorted first and then gathered per group, groups in order of first appearance.
 
 **--no-smart**
 : Use regular previews instead of smart previews.

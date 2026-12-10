@@ -4,6 +4,31 @@ All notable changes to the Digital Asset Manager are documented here.
 
 ## Unreleased
 
+### Fixed
+
+- **`relocate` batch form reports failures in its exit status.** With
+  `--target`, a per-asset failure was listed in the summary but the
+  command still exited 0. It now exits 3 when every failure is "not
+  found", 4 when every failure is an offline volume, and 1 otherwise;
+  the summary and the `--json` object are printed as before.
+- **`contact-sheet --sort` works.** The option was accepted and
+  ignored. `date` is oldest first, `name` and `filename` are
+  alphabetical ignoring case, `rating` is highest first with unrated
+  last; an unknown value is an error. With `--group-by`, the sorted
+  cells are gathered per group so that each section header appears
+  once.
+- **`verify <path>` reports a changed media file as FAILED.** In path
+  mode a tracked file whose content no longer matched was listed as
+  UNTRACKED and the command exited 0; it is now FAILED with exit 1,
+  as in catalog mode.
+- **`generate-previews` rejects an argument that is not an existing
+  path.** A search query given as the positional argument produced an
+  empty run with exit 0; it is now an error that points to `--asset`
+  and `--volume`.
+- **Web UI: the `s` stroll shortcut is offered only in AI builds.** In
+  the standard build the key led to a missing page and was listed in
+  the keyboard help.
+
 ### Internal
 
 - **Browse page scripts are all static modules.** The remaining inline

@@ -265,6 +265,64 @@ impl std::str::FromStr for GroupByField {
     }
 }
 
+/// Sort order of the cells (`--sort`). Without one, cells keep the
+/// search's own order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContactSheetSort {
+    /// Oldest first.
+    Date,
+    /// Asset name (file name when the asset has none), case-insensitive.
+    Name,
+    /// Highest rating first, unrated last.
+    Rating,
+    /// Original file name, case-insensitive.
+    Filename,
+}
+
+impl std::str::FromStr for ContactSheetSort {
+    type Err = anyhow::Error;
+    fn from_str(s: &str) -> Result<Self> {
+        match s.to_lowercase().as_str() {
+            "date" => Ok(Self::Date),
+            "name" => Ok(Self::Name),
+            "rating" => Ok(Self::Rating),
+            "filename" => Ok(Self::Filename),
+            _ => Err(crate::error::MakiError::InvalidInput(format!(
+                "unknown sort order '{s}'. Valid: date, name, rating, filename"
+            ))
+            .into()),
+        }
+    }
+}
+
+/// Order `rows` for the sheet. Every sort is stable, so ties keep the
+/// search order; with a grouping, rows are then gathered by group value
+/// (groups in order of first appearance) so that each section header
+/// appears once.
+fn sort_rows(rows: &mut [SearchRow], sort: ContactSheetSort, group_by: Option<GroupByField>) {
+    match sort {
+        ContactSheetSort::Date => rows.sort_by(|a, b| a.created_at.cmp(&b.created_at)),
+        ContactSheetSort::Name => rows.sort_by_cached_key(|r| {
+            r.name.as_deref().unwrap_or(&r.original_filename).to_lowercase()
+        }),
+        ContactSheetSort::Rating => {
+            rows.sort_by_key(|r| std::cmp::Reverse(r.rating.unwrap_or(0)))
+        }
+        ContactSheetSort::Filename => {
+            rows.sort_by_cached_key(|r| r.original_filename.to_lowercase())
+        }
+    }
+    if let Some(field) = group_by {
+        let mut first_seen: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+        for row in rows.iter() {
+            let next = first_seen.len();
+            first_seen.entry(group_value_for(row, field)).or_insert(next);
+        }
+        rows.sort_by_cached_key(|r| first_seen[&group_value_for(r, field)]);
+    }
+}
+
 /// Configuration for contact sheet generation.
 pub struct ContactSheetConfig {
     pub layout: ContactSheetLayout,
@@ -274,7 +332,7 @@ pub struct ContactSheetConfig {
     pub landscape: bool,
     pub title: Option<String>,
     pub fields: Option<Vec<MetadataField>>,
-    pub sort: Option<String>,
+    pub sort: Option<ContactSheetSort>,
     pub use_smart_previews: bool,
     pub group_by: Option<GroupByField>,
     pub margin_mm: f32,
@@ -387,9 +445,12 @@ pub fn generate_contact_sheet(
     let engine = QueryEngine::with_config(catalog_root, catalog_config);
 
     // Search for matching assets
-    let results = engine.search(query)?;
+    let mut results = engine.search(query)?;
     if results.is_empty() {
         anyhow::bail!("no assets match the query");
+    }
+    if let Some(sort) = config.sort {
+        sort_rows(&mut results, sort, config.group_by);
     }
 
     let cols = config.effective_columns();
@@ -1151,6 +1212,82 @@ fn write_pdf(output: &Path, page_jpegs: &[Vec<u8>], page_w: u32, page_h: u32) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn row(file: &str, name: Option<&str>, date: &str, rating: Option<u8>, label: Option<&str>) -> SearchRow {
+        SearchRow {
+            asset_id: file.to_string(),
+            name: name.map(str::to_string),
+            asset_type: "image".into(),
+            created_at: date.to_string(),
+            original_filename: file.to_string(),
+            format: "jpg".into(),
+            tags: Vec::new(),
+            description: None,
+            content_hash: String::new(),
+            rating,
+            color_label: label.map(str::to_string),
+            primary_format: None,
+            variant_count: 1,
+            stack_id: None,
+            stack_count: None,
+            preview_rotation: None,
+            face_count: 0,
+            duration_seconds: None,
+            similarity: None,
+            exact_match: false,
+        }
+    }
+
+    fn sample_rows() -> Vec<SearchRow> {
+        vec![
+            row("c.jpg", Some("Alpha"), "2026-03-01T10:00:00Z", Some(3), Some("Red")),
+            row("a.jpg", None, "2026-01-01T10:00:00Z", None, None),
+            row("B.jpg", Some("zeta"), "2026-02-01T10:00:00Z", Some(5), Some("Red")),
+        ]
+    }
+
+    fn files(rows: &[SearchRow]) -> Vec<&str> {
+        rows.iter().map(|r| r.original_filename.as_str()).collect()
+    }
+
+    #[test]
+    fn sort_orders() {
+        let mut rows = sample_rows();
+        sort_rows(&mut rows, ContactSheetSort::Date, None);
+        assert_eq!(files(&rows), ["a.jpg", "B.jpg", "c.jpg"]);
+
+        // Name falls back to the file name; comparison ignores case.
+        let mut rows = sample_rows();
+        sort_rows(&mut rows, ContactSheetSort::Name, None);
+        assert_eq!(files(&rows), ["a.jpg", "c.jpg", "B.jpg"]);
+
+        let mut rows = sample_rows();
+        sort_rows(&mut rows, ContactSheetSort::Rating, None);
+        assert_eq!(files(&rows), ["B.jpg", "c.jpg", "a.jpg"]);
+
+        let mut rows = sample_rows();
+        sort_rows(&mut rows, ContactSheetSort::Filename, None);
+        assert_eq!(files(&rows), ["a.jpg", "B.jpg", "c.jpg"]);
+    }
+
+    #[test]
+    fn sort_keeps_groups_contiguous() {
+        // By date the unlabelled row comes first and would split "Red".
+        let mut rows = sample_rows();
+        rows.push(row("d.jpg", None, "2026-02-15T10:00:00Z", None, None));
+        sort_rows(&mut rows, ContactSheetSort::Date, Some(GroupByField::Label));
+        assert_eq!(files(&rows), ["a.jpg", "d.jpg", "B.jpg", "c.jpg"]);
+    }
+
+    #[test]
+    fn sort_parse_rejects_unknown() {
+        assert_eq!("Rating".parse::<ContactSheetSort>().unwrap(), ContactSheetSort::Rating);
+        let err = "size".parse::<ContactSheetSort>().unwrap_err();
+        assert!(matches!(
+            crate::error::classify(&err),
+            Some(crate::error::MakiError::InvalidInput(_))
+        ));
+    }
 
     #[test]
     fn paper_size_dimensions() {

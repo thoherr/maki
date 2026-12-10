@@ -246,6 +246,21 @@ impl<F: Fn(&Path, VerifyStatus, Duration)> VerifyRun<'_, F> {
             )?;
             self.result.modified += 1;
             (self.on_file)(file_path, VerifyStatus::Modified, file_start.elapsed());
+        } else if self
+            .catalog
+            .find_variant_by_volume_and_path(&volume_id_str, &relative_str)?
+            .is_some()
+        {
+            // A variant is recorded at this location under another hash:
+            // the media file changed — the same FAILED as catalog mode.
+            self.result.failed += 1;
+            self.result.errors.push(format!(
+                "FAILED: {} ({}:{})",
+                file_path.display(),
+                volume.label,
+                relative_str
+            ));
+            (self.on_file)(file_path, VerifyStatus::Mismatch, file_start.elapsed());
         } else {
             self.result.skipped += 1;
             self.result.errors.push(format!(

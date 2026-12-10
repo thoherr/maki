@@ -1174,7 +1174,7 @@ document.body.addEventListener('htmx:afterRequest', function(e) {
                 htmx.ajax('PUT', '/api/asset/' + assetId + '/label', {target:'#label', swap:'innerHTML', values:{label: ''}});
                 return;
             }
-            if (lower === 's') {
+            if (lower === 's' && window.makiAiEnabled) {
                 e.preventDefault();
                 window.location.href = '/stroll?id=' + assetId;
                 return;

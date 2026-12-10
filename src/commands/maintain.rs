@@ -643,6 +643,16 @@ pub fn run_generate_previews_command(
         filter.skip(group)?;
     }
 
+    // The positional arguments are files or directories, not a search
+    // query: one that does not exist is an error, not an empty run.
+    if let Some(missing) = paths.iter().find(|p| !std::path::Path::new(p).exists()) {
+        return Err(maki::error::MakiError::InvalidInput(format!(
+            "no such file or directory: '{missing}' (generate-previews takes paths; \
+             use --asset <ID> or --volume <LABEL> to select from the catalog)"
+        ))
+        .into());
+    }
+
     // Canonicalize input paths
     let canonical_paths: Vec<PathBuf> = paths
         .iter()
@@ -1238,6 +1248,11 @@ pub fn run_relocate_command(
     let mut total_skipped: usize = 0;
     let mut total_removed: usize = 0;
     let mut errors: Vec<String> = Vec::new();
+    // The first failure, and whether every failure maps to the same exit
+    // code: a batch that failed only on "not found" or only on an offline
+    // volume exits 3 / 4 like the single-asset form; a mixed one exits 1.
+    let mut first_error: Option<anyhow::Error> = None;
+    let mut same_exit_code = true;
 
     if dry_run && !ctx.json {
         println!("Dry run — no changes will be made:");
@@ -1263,6 +1278,14 @@ pub fn run_relocate_command(
                     eprintln!("[{}/{}] ERROR {msg}", i + 1, total);
                 }
                 errors.push(msg);
+                match &first_error {
+                    Some(first) => {
+                        if maki::error::exit_code_for(first) != maki::error::exit_code_for(&e) {
+                            same_exit_code = false;
+                        }
+                    }
+                    None => first_error = Some(e),
+                }
             }
         }
     }
@@ -1295,7 +1318,19 @@ pub fn run_relocate_command(
         println!("Relocate complete: {}", parts.join(", "));
     }
 
-    Ok(())
+    // The summary (or JSON) above is the report; failures still have to
+    // show in the exit status.
+    match first_error {
+        None => Ok(()),
+        Some(first) => {
+            let summary = format!("relocate: {} of {total} asset(s) failed", errors.len());
+            if same_exit_code {
+                Err(first.context(summary))
+            } else {
+                anyhow::bail!(summary)
+            }
+        }
+    }
 }
 
 /// Extracted body of `Commands::Trash`. See `run_import_command` for the

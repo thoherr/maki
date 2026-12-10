@@ -177,8 +177,8 @@
             return;
         }
 
-        // s: stroll from focused card
-        if (e.key === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        // s: stroll from focused card (AI builds only)
+        if (e.key === 's' && window.makiAiEnabled && !e.metaKey && !e.ctrlKey && !e.altKey) {
             var focId = getFocusedId();
             if (focId) {
                 e.preventDefault();

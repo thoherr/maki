@@ -548,6 +548,32 @@ fn contact_sheet_dry_run() {
 }
 
 #[test]
+fn contact_sheet_rejects_unknown_sort() {
+    let dir = tempdir().unwrap();
+    let root = init_catalog(dir.path());
+    create_test_file(&root, "cs_sort.jpg", b"sort image");
+    maki()
+        .current_dir(&root)
+        .args(["import", root.join("cs_sort.jpg").to_str().unwrap()])
+        .assert()
+        .success();
+
+    let output = dir.path().join("sort.pdf");
+    maki()
+        .current_dir(&root)
+        .args(["contact-sheet", "cs_sort", output.to_str().unwrap(), "--sort", "size", "--dry-run"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("unknown sort order 'size'"));
+
+    maki()
+        .current_dir(&root)
+        .args(["contact-sheet", "cs_sort", output.to_str().unwrap(), "--sort", "rating", "--dry-run"])
+        .assert()
+        .success();
+}
+
+#[test]
 fn contact_sheet_json_output() {
     let dir = tempdir().unwrap();
     let root = init_catalog(dir.path());

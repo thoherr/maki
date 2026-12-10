@@ -627,7 +627,7 @@
             else { window.location.href = '/asset/' + item.id; }
             return;
         }
-        if (e.key === 's' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.key === 's' && window.makiAiEnabled && !e.metaKey && !e.ctrlKey && !e.altKey) {
             e.preventDefault(); e.stopImmediatePropagation();
             var item = items[currentIndex];
             if (item) window.location.href = '/stroll?id=' + item.id;

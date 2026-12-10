@@ -50,6 +50,21 @@ fn show_displays_preview_status() {
         .stdout(predicate::str::contains("Preview:"));
 }
 
+/// A positional argument that is not an existing path (a search query,
+/// say) is rejected instead of producing an empty run.
+#[test]
+fn generate_previews_rejects_missing_path() {
+    let dir = tempdir().unwrap();
+    let root = init_catalog(dir.path());
+
+    maki()
+        .current_dir(&root)
+        .args(["generate-previews", "tag:landscape"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("no such file or directory: 'tag:landscape'"));
+}
+
 #[test]
 fn generate_previews_with_volume_filter() {
     let dir = tempdir().unwrap();

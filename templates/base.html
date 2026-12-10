@@ -12,6 +12,9 @@
 {{ ""|maki_core_js|safe }}
 // Colour-label vocabulary, rendered once from models::asset::COLOR_LABELS.
 MAKI.setLabels({{ ""|color_labels_json|safe }});
+// Whether this build has the AI features (stroll, similarity); scripts
+// gate the `s` stroll shortcut on it.
+window.makiAiEnabled = {% if ai_enabled %}true{% else %}false{% endif %};
     </script>
     {% block extra_head %}{% endblock %}
 </head>
@@ -121,6 +124,7 @@ MAKI.setLabels({{ ""|color_labels_json|safe }});
             html += '<h3>' + sec.title + '</h3>';
             for (var j = 0; j < sec.shortcuts.length; j++) {
                 var s = sec.shortcuts[j];
+                if (!s) continue; // entry left out for this build (e.g. stroll without AI)
                 html += '<div class="keyboard-help-row">';
                 html += '<span class="keyboard-help-keys">';
                 var keys = s.keys.split(', ');

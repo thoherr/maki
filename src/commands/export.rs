@@ -174,7 +174,7 @@ pub fn run_contact_sheet_command(
     ctx: &CliContext,
 ) -> anyhow::Result<()> {
     use maki::contact_sheet::{
-        generate_contact_sheet, ContactSheetConfig, ContactSheetLayout,
+        generate_contact_sheet, ContactSheetConfig, ContactSheetLayout, ContactSheetSort,
         ContactSheetStatus, GroupByField, LabelStyle, MetadataField, PaperSize,
     };
 
@@ -205,6 +205,10 @@ pub fn run_contact_sheet_command(
         .map(|g| g.parse::<GroupByField>())
         .transpose()?;
 
+    let cs_sort = sort
+        .map(|s| s.parse::<ContactSheetSort>())
+        .transpose()?;
+
     let cs_label_style: LabelStyle = label_style
         .unwrap_or_else(|| cs_defaults.label_style.clone())
         .parse()?;
@@ -222,7 +226,7 @@ pub fn run_contact_sheet_command(
         landscape,
         title,
         fields: cs_fields,
-        sort,
+        sort: cs_sort,
         use_smart_previews: !no_smart,
         group_by: cs_group_by,
         margin_mm: cs_margin,
