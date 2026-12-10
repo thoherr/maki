@@ -185,7 +185,7 @@ fn plan_similarity(
             ))?;
         let limit = parsed.similar_limit.unwrap_or(40);
         let dim = query_emb.len();
-        let index = crate::embedding_store::EmbeddingIndex::load(catalog.conn(), model_id, dim)?;
+        let index = crate::embedding_store::EmbeddingIndex::load(catalog, model_id, dim)?;
         // min_sim is specified as percentage 0-100, convert to 0.0-1.0
         let min_sim = parsed.min_sim.unwrap_or(0.0) / 100.0;
         // The source asset itself is pinned first at 100%
@@ -221,7 +221,7 @@ fn plan_similarity(
         let ranked = match query_image.embedding {
             Some(ref emb) => {
                 let index = crate::embedding_store::EmbeddingIndex::load(
-                    catalog.conn(), &model_id, emb.len(),
+                    catalog, &model_id, emb.len(),
                 )?;
                 query_image.rank(&index, limit, min_sim)
             }
@@ -269,7 +269,7 @@ fn plan_similarity(
         // Search embedding index
         let limit = parsed.text_query_limit.unwrap_or(config.ai.text_limit);
         let index = crate::embedding_store::EmbeddingIndex::load(
-            catalog.conn(), model_id, spec.embedding_dim,
+            catalog, model_id, spec.embedding_dim,
         )?;
         // min_sim: applies to text queries too (percent → 0.0–1.0)
         let min_sim = parsed.min_sim.unwrap_or(0.0) / 100.0;

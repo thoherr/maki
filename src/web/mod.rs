@@ -520,7 +520,7 @@ impl AppState {
             return Ok(());
         }
         *w = crate::embedding_store::EmbeddingIndex::load(
-            catalog.conn(),
+            catalog,
             model_id,
             spec.embedding_dim,
         )?;

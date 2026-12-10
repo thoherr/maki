@@ -428,34 +428,7 @@ impl QueryEngine {
         //               O(1) per row, so we don't push it into SQL).
         //   default   — only recipes with `pending_writeback = 1`.
         let pending_recipes: Vec<(String, String, String, String)> = if req.all || req.force {
-            let sql = if volume_id_filter.is_some() {
-                "SELECT r.id, v.asset_id, r.volume_id, r.relative_path \
-                 FROM recipes r \
-                 JOIN variants v ON r.variant_hash = v.content_hash \
-                 WHERE r.volume_id = ?1 AND LOWER(r.relative_path) LIKE '%.xmp'"
-            } else {
-                "SELECT r.id, v.asset_id, r.volume_id, r.relative_path \
-                 FROM recipes r \
-                 JOIN variants v ON r.variant_hash = v.content_hash \
-                 WHERE LOWER(r.relative_path) LIKE '%.xmp'"
-            };
-            let mut stmt = catalog.conn().prepare(sql)?;
-            let params: Vec<Box<dyn rusqlite::types::ToSql>> = if let Some(ref vid) = volume_id_filter {
-                vec![Box::new(vid.clone())]
-            } else {
-                vec![]
-            };
-            let rows = stmt.query_map(rusqlite::params_from_iter(params.iter()), |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                ))
-            })?;
-            let mut result = Vec::new();
-            for row in rows { result.push(row?); }
-            result
+            catalog.list_xmp_recipes(volume_id_filter.as_deref())?
         } else {
             catalog.list_pending_writeback_recipes(volume_id_filter.as_deref())?
         };

@@ -935,6 +935,9 @@ mod tags;
 mod analytics;
 mod backup;
 mod cleanup;
+mod consistency;
+mod path_completion;
+pub use consistency::StoredAssetRow;
 
 
 // ═══ TESTS ═══

@@ -94,6 +94,59 @@ impl Catalog {
         Ok(())
     }
 
+    /// List every `.xmp` recipe, optionally filtered by volume (the
+    /// `--all` / `--force` scope of write-back). Same row shape as
+    /// [`Self::list_pending_writeback_recipes`].
+    pub fn list_xmp_recipes(&self, volume_id: Option<&str>) -> Result<Vec<(String, String, String, String)>> {
+        let base = "SELECT r.id, v.asset_id, r.volume_id, r.relative_path \
+                    FROM recipes r \
+                    JOIN variants v ON r.variant_hash = v.content_hash \
+                    WHERE LOWER(r.relative_path) LIKE '%.xmp'";
+        let map = |row: &rusqlite::Row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?));
+        let rows = match volume_id {
+            Some(vid) => self
+                .conn
+                .prepare(&format!("{base} AND r.volume_id = ?1"))?
+                .query_map(rusqlite::params![vid], map)?
+                .collect::<std::result::Result<Vec<_>, _>>()?,
+            None => self.conn.prepare(base)?.query_map([], map)?.collect::<std::result::Result<Vec<_>, _>>()?,
+        };
+        Ok(rows)
+    }
+
+    /// Ids of the assets that have at least one recipe with a pending
+    /// write-back.
+    pub fn list_asset_ids_with_pending_writeback(&self) -> Result<Vec<String>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT v.asset_id FROM recipes r \
+             JOIN variants v ON r.variant_hash = v.content_hash \
+             WHERE r.pending_writeback = 1",
+        )?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+    }
+
+    /// Unstacked assets that have a stored embedding for `model`, ordered
+    /// by id: `(id, name, rating, created_at)`. The candidates of
+    /// `auto-stack`.
+    #[allow(clippy::type_complexity)]
+    pub fn list_unstacked_embedded_assets(
+        &self,
+        model: &str,
+    ) -> Result<Vec<(String, Option<String>, Option<u8>, String)>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT a.id, a.name, a.rating, a.created_at
+             FROM assets a
+             JOIN embeddings e ON e.asset_id = a.id AND e.model = ?1
+             WHERE a.stack_id IS NULL
+             ORDER BY a.id",
+        )?;
+        let rows = stmt.query_map(rusqlite::params![model], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+        })?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+    }
+
     /// List recipes with pending write-back, optionally filtered by volume.
     /// Returns `(recipe_id, asset_id, volume_id, relative_path)`.
     pub fn list_pending_writeback_recipes(

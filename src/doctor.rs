@@ -35,7 +35,7 @@
 //! Content-hash verification of files on disk is `maki verify`'s job —
 //! doctor checks store consistency, not disk integrity.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::Result;
@@ -235,72 +235,40 @@ fn compare_asset(catalog: &Catalog, asset: &Asset) -> Result<Vec<String>> {
     let id = asset.id.to_string();
     let mut fields = Vec::new();
 
-    // Stored row, all relevant columns as Rust types.
-    #[allow(clippy::type_complexity)]
-    let row: (
-        Option<String>, // name
-        String,         // created_at
-        String,         // asset_type
-        String,         // tags json
-        Option<String>, // description
-        Option<i64>,    // rating
-        Option<String>, // color_label
-        Option<String>, // best_variant_hash
-        Option<String>, // primary_variant_format
-        i64,            // variant_count
-        Option<i64>,    // preview_rotation
-        Option<String>, // preview_variant
-        i64,            // leaf_tag_count
-        i64,            // face_count
-        String,         // tag_sources json
-    ) = catalog.conn().query_row(
-        "SELECT name, created_at, asset_type, tags, description, rating, color_label, \
-         best_variant_hash, primary_variant_format, variant_count, preview_rotation, \
-         preview_variant, leaf_tag_count, COALESCE(face_count, 0), \
-         COALESCE(tag_sources, '{}') \
-         FROM assets WHERE id = ?1",
-        rusqlite::params![id],
-        |r| {
-            Ok((
-                r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?,
-                r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?,
-                r.get(12)?, r.get(13)?, r.get(14)?,
-            ))
-        },
-    )?;
+    let row = catalog.stored_asset_row(&id)?;
 
     // Direct metadata fields (same conversions as insert_asset).
-    if row.0 != asset.name {
+    if row.name != asset.name {
         fields.push("name".to_string());
     }
-    if row.1 != asset.created_at.to_rfc3339() {
+    if row.created_at != asset.created_at.to_rfc3339() {
         fields.push("created_at".to_string());
     }
-    if row.2 != asset.asset_type.as_str() {
+    if row.asset_type != asset.asset_type.as_str() {
         fields.push("asset_type".to_string());
     }
-    let stored_tags: Vec<String> = serde_json::from_str(&row.3).unwrap_or_default();
+    let stored_tags: Vec<String> = serde_json::from_str(&row.tags_json).unwrap_or_default();
     if stored_tags != asset.tags {
         fields.push("tags".to_string());
     }
     let stored_tag_sources: std::collections::BTreeMap<String, crate::models::TagSource> =
-        serde_json::from_str(&row.14).unwrap_or_default();
+        serde_json::from_str(&row.tag_sources_json).unwrap_or_default();
     if stored_tag_sources != asset.tag_sources {
         fields.push("tag_sources".to_string());
     }
-    if row.4 != asset.description {
+    if row.description != asset.description {
         fields.push("description".to_string());
     }
-    if row.5 != asset.rating.map(|r| r as i64) {
+    if row.rating != asset.rating.map(|r| r as i64) {
         fields.push("rating".to_string());
     }
-    if row.6 != asset.color_label {
+    if row.color_label != asset.color_label {
         fields.push("color_label".to_string());
     }
-    if row.10 != asset.preview_rotation.map(|r| r as i64) {
+    if row.preview_rotation != asset.preview_rotation.map(|r| r as i64) {
         fields.push("preview_rotation".to_string());
     }
-    if row.11 != asset.preview_variant {
+    if row.preview_variant != asset.preview_variant {
         fields.push("preview_variant".to_string());
     }
 
@@ -309,40 +277,23 @@ fn compare_asset(catalog: &Catalog, asset: &Asset) -> Result<Vec<String>> {
         &asset.variants,
         asset.preview_variant.as_deref(),
     );
-    if row.7 != expect_best {
+    if row.best_variant_hash != expect_best {
         fields.push("best_variant_hash".to_string());
     }
     let expect_primary = crate::models::variant::compute_primary_format(&asset.variants);
-    if row.8 != expect_primary {
+    if row.primary_variant_format != expect_primary {
         fields.push("primary_variant_format".to_string());
     }
-    if row.9 != asset.variants.len() as i64 {
+    if row.variant_count != asset.variants.len() as i64 {
         fields.push("variant_count".to_string());
     }
-    if row.12 != crate::tag_util::leaf_tag_count(&asset.tags) as i64 {
+    if row.leaf_tag_count != crate::tag_util::leaf_tag_count(&asset.tags) as i64 {
         fields.push("leaf_tag_count".to_string());
     }
 
-    // face_count vs the faces table (skip when the faces table doesn't
-    // exist — standard builds may never create it).
-    let faces_table_exists: bool = catalog
-        .conn()
-        .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='faces'",
-            [],
-            |r| r.get::<_, i64>(0),
-        )
-        .map(|n| n > 0)
-        .unwrap_or(false);
-    if faces_table_exists {
-        let actual_faces: i64 = catalog.conn().query_row(
-            "SELECT COUNT(*) FROM faces WHERE asset_id = ?1",
-            rusqlite::params![id],
-            |r| r.get(0),
-        )?;
-        if row.13 != actual_faces {
-            fields.push("face_count".to_string());
-        }
+    // face_count vs the faces table.
+    if row.face_count != catalog.count_face_rows(&id)? {
+        fields.push("face_count".to_string());
     }
 
     // Variant set.
@@ -356,21 +307,7 @@ fn compare_asset(catalog: &Catalog, asset: &Asset) -> Result<Vec<String>> {
         fields.push("variants".to_string());
     } else {
         // File-location sets, only meaningful when the variant sets agree.
-        let mut stored_locs: HashSet<(String, String, String)> = HashSet::new();
-        {
-            let mut stmt = catalog.conn().prepare(
-                "SELECT fl.content_hash, fl.volume_id, fl.relative_path \
-                 FROM file_locations fl \
-                 JOIN variants v ON v.content_hash = fl.content_hash \
-                 WHERE v.asset_id = ?1",
-            )?;
-            let rows = stmt.query_map(rusqlite::params![id], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-            })?;
-            for r in rows {
-                stored_locs.insert(r?);
-            }
-        }
+        let stored_locs = catalog.stored_file_locations(&id)?;
         let sidecar_locs: HashSet<(String, String, String)> = asset
             .variants
             .iter()
@@ -390,22 +327,7 @@ fn compare_asset(catalog: &Catalog, asset: &Asset) -> Result<Vec<String>> {
     }
 
     // Recipe set + per-recipe content_hash and pending_writeback.
-    let mut stored_recipes: HashMap<String, (String, bool)> = HashMap::new();
-    {
-        let mut stmt = catalog.conn().prepare(
-            "SELECT r.id, r.content_hash, r.pending_writeback \
-             FROM recipes r \
-             JOIN variants v ON v.content_hash = r.variant_hash \
-             WHERE v.asset_id = ?1",
-        )?;
-        let rows = stmt.query_map(rusqlite::params![id], |r| {
-            Ok((r.get::<_, String>(0)?, (r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0)))
-        })?;
-        for r in rows {
-            let (rid, v) = r?;
-            stored_recipes.insert(rid, v);
-        }
-    }
+    let stored_recipes = catalog.stored_recipe_states(&id)?;
     let mut recipe_set_mismatch = false;
     let mut recipe_hash_mismatch = false;
     let mut recipe_pending_mismatch = false;

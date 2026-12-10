@@ -4,6 +4,23 @@ All notable changes to the Digital Asset Manager are documented here.
 
 ## Unreleased
 
+### Internal
+
+- **Browse page scripts are all static modules.** The remaining inline
+  script sections of `browse.html` moved to `src/web/static/browse/`
+  (`form.js`, `page-state.js`, `grid.js`, `stacks.js`, `dragdrop.js`,
+  `lightbox-bridge.js`, `calendar.js`, `map.js`, `restore-filter.js`,
+  `browse-context.js`, `shortcuts.js`), served and fingerprinted like
+  the three earlier ones. The template is 170 lines. No behaviour
+  change.
+- **No SQL in the library outside the catalog and the stores.** The
+  doctor comparison, write-back scopes, auto-stack candidates and path
+  completion go through named `Catalog` methods
+  (`catalog/consistency.rs`, `catalog/path_completion.rs`);
+  `EmbeddingIndex::load` takes the catalog. `maki doctor` no longer
+  probes for the `faces` table, which every catalog has since schema
+  v13.
+
 ### Documentation
 
 - **AI model currency check (2026-12-03).** VLM guide, ingest guide and

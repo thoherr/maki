@@ -159,8 +159,9 @@ pub struct EmbeddingIndex {
 
 impl EmbeddingIndex {
     /// Load all embeddings for a model from SQLite into a contiguous buffer.
-    pub fn load(conn: &Connection, model: &str, dim: usize) -> Result<Self> {
-        let mut stmt = conn
+    pub fn load(catalog: &crate::catalog::Catalog, model: &str, dim: usize) -> Result<Self> {
+        let mut stmt = catalog
+            .conn()
             .prepare("SELECT asset_id, embedding FROM embeddings WHERE model = ?1")?;
         let rows = stmt.query_map(rusqlite::params![model], |row| {
             let id: String = row.get(0)?;
@@ -603,7 +604,6 @@ mod tests {
     #[test]
     fn index_load_and_search() {
         let catalog = setup_db();
-        let conn = catalog.conn();
         let store = EmbeddingStore::new(&catalog);
 
         // Store some normalized embeddings (dim=4 for simplicity)
@@ -618,7 +618,7 @@ mod tests {
         store.store("b", &b, TEST_MODEL).unwrap();
         store.store("c", &c, TEST_MODEL).unwrap();
 
-        let index = EmbeddingIndex::load(conn, TEST_MODEL, 4).unwrap();
+        let index = EmbeddingIndex::load(&catalog, TEST_MODEL, 4).unwrap();
         assert_eq!(index.len(), 3);
 
         let results = index.search(&a, 2, Some("a"));
@@ -630,11 +630,10 @@ mod tests {
     #[test]
     fn index_upsert() {
         let catalog = setup_db();
-        let conn = catalog.conn();
         let store = EmbeddingStore::new(&catalog);
         store.store("a", &[1.0, 0.0, 0.0], TEST_MODEL).unwrap();
 
-        let mut index = EmbeddingIndex::load(conn, TEST_MODEL, 3).unwrap();
+        let mut index = EmbeddingIndex::load(&catalog, TEST_MODEL, 3).unwrap();
         assert_eq!(index.len(), 1);
 
         // Insert new
@@ -653,8 +652,7 @@ mod tests {
     #[test]
     fn index_search_empty() {
         let catalog = setup_db();
-        let conn = catalog.conn();
-        let index = EmbeddingIndex::load(conn, TEST_MODEL, 768).unwrap();
+        let index = EmbeddingIndex::load(&catalog, TEST_MODEL, 768).unwrap();
         assert!(index.is_empty());
         let results = index.search(&vec![1.0; 768], 10, None);
         assert!(results.is_empty());
@@ -663,12 +661,11 @@ mod tests {
     #[test]
     fn index_skips_wrong_dim() {
         let catalog = setup_db();
-        let conn = catalog.conn();
         let store = EmbeddingStore::new(&catalog);
         store.store("a", &vec![1.0; 768], TEST_MODEL).unwrap();
         store.store("b", &vec![1.0; 1024], TEST_MODEL).unwrap(); // wrong dim for 768 index
 
-        let index = EmbeddingIndex::load(conn, TEST_MODEL, 768).unwrap();
+        let index = EmbeddingIndex::load(&catalog, TEST_MODEL, 768).unwrap();
         assert_eq!(index.len(), 1); // only 'a' loaded
     }
 

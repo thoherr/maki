@@ -173,24 +173,11 @@ pub fn auto_stack_catalog(
     let emb_store = EmbeddingStore::new(catalog);
 
     // Candidates: unstacked assets with a stored embedding for this model.
-    let mut candidates: Vec<Candidate> = {
-        let mut stmt = catalog.conn().prepare(
-            "SELECT a.id, a.name, a.rating, a.created_at
-             FROM assets a
-             JOIN embeddings e ON e.asset_id = a.id AND e.model = ?1
-             WHERE a.stack_id IS NULL
-             ORDER BY a.id",
-        )?;
-        let rows = stmt.query_map(rusqlite::params![model_id], |row| {
-            Ok(Candidate {
-                id: row.get(0)?,
-                name: row.get(1)?,
-                rating: row.get(2)?,
-                created_at: row.get(3)?,
-            })
-        })?;
-        rows.collect::<std::result::Result<Vec<_>, _>>()?
-    };
+    let mut candidates: Vec<Candidate> = catalog
+        .list_unstacked_embedded_assets(model_id)?
+        .into_iter()
+        .map(|(id, name, rating, created_at)| Candidate { id, name, rating, created_at })
+        .collect();
     if let Some(scope) = scope {
         candidates.retain(|c| scope.contains(&c.id));
     }
@@ -220,7 +207,7 @@ pub fn auto_stack_catalog(
 
     // Similarity graph: top-K neighbour search per candidate, edge when
     // similarity >= threshold and both endpoints are candidates.
-    let index = EmbeddingIndex::load(catalog.conn(), model_id, embedding_dim)?;
+    let index = EmbeddingIndex::load(catalog, model_id, embedding_dim)?;
     let id_to_idx: HashMap<&str, usize> = candidates
         .iter()
         .enumerate()

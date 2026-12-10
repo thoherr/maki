@@ -219,11 +219,10 @@ Print selected assets with proper page layout. Currently only contact sheets are
 
 Not features: work the codebase owes itself. None is scheduled.
 
-- **Architecture audit Phase 3 remainder** — the other `browse.html`
-  script sections into `static/browse/*.js` (one per release), the 15
-  SQL sites left in the library outside `catalog/`, unit tests for
+- **Architecture audit Phase 3 remainder** — unit tests for
   refresh, sync-metadata, fix-recipes, describe and the AI operations,
-  and the architecture-overview update. See
+  and the architecture-overview update (the `browse.html` script
+  modules and the library SQL sites were finished on 2026-12-03). See
   `doc/qa-report/architecture-audit-2026-10-29.md`.
 - **chrono replacement** — chrono is flagged unmaintained
   (RUSTSEC-2026-0543, ignored in `deny.toml` since 2026-11-18; no

@@ -457,7 +457,7 @@ This is a **derived cache**, not the source of truth. Running `maki rebuild-cata
 - `GET /smart-preview/{prefix}/{file}` — smart preview, generated on demand when configured
 - `GET /video/{hash}`, `GET /audio/{hash}` — range-capable streaming of the original file
 - `/face/…` *(ai)* — `ServeDir` on `<catalog>/faces/` (crop thumbnails)
-- `GET /favicon.ico`, `GET /static/{favicon.ico, maki-icon.svg, htmx.min.js, style.css, leaflet.min.js, leaflet.css, leaflet.markercluster.min.js, MarkerCluster.css, MarkerCluster.Default.css, images/marker-icon.png, images/marker-icon-2x.png, images/marker-shadow.png, images/layers.png, images/layers-2x.png}` — embedded assets; `GET /static/browse/{name}` — browse-page script modules (`batch.js`, `keyboard.js`, `facets.js`), fingerprinted URL, immutable cache; `style.css` is linked the same way (`?v=<fingerprint>`, immutable; `no-cache` without it)
+- `GET /favicon.ico`, `GET /static/{favicon.ico, maki-icon.svg, htmx.min.js, style.css, leaflet.min.js, leaflet.css, leaflet.markercluster.min.js, MarkerCluster.css, MarkerCluster.Default.css, images/marker-icon.png, images/marker-icon-2x.png, images/marker-shadow.png, images/layers.png, images/layers-2x.png}` — embedded assets; `GET /static/browse/{name}` — browse-page script modules (`form.js`, `page-state.js`, `batch.js`, `grid.js`, `stacks.js`, `dragdrop.js`, `lightbox-bridge.js`, `keyboard.js`, `calendar.js`, `map.js`, `facets.js`, `restore-filter.js`, `browse-context.js`, `shortcuts.js`), fingerprinted URL, immutable cache; `style.css` is linked the same way (`?v=<fingerprint>`, immutable; `no-cache` without it)
 
 **Catalog extensions** (in `src/catalog/`):
 - `SearchOptions` / `SearchSort` / `SearchPage` — paginated search with dynamic filters and sort; `build_search_where()` joins `variants` / `file_locations` only when a filter needs them
@@ -673,7 +673,7 @@ After each write, the file is re-hashed and the recipe's `content_hash` is updat
 **Operations**:
 - `store(asset_id, embedding, model)` / `get(asset_id, model)` / `has_embedding` / `remove` / `count` / `list_models` / `all_embeddings_for_model(model)`
 - `find_similar(query, limit, exclude, model)` — brute-force scan over the stored rows (no index required)
-- `EmbeddingIndex::load(conn, model, dim)` — in-memory dot-product index cached in `AppState.ai_embedding_index`; `search(query, limit, exclude)`, `upsert(asset_id, embedding)`, `from_rows`
+- `EmbeddingIndex::load(&catalog, model, dim)` — in-memory dot-product index cached in `AppState.ai_embedding_index`; `search(query, limit, exclude)`, `upsert(asset_id, embedding)`, `from_rows`
 - `rank_similar(index, query, limit, min_sim, pinned)` — the shared ranker for `similar:<id>`, `similar:@<token>` and `search --image` (pinned asset first at 1.0)
 - `write_embedding_binary` / `delete_embedding_binary` / `scan_embedding_binaries` — the binary mirror used by `rebuild-catalog` and `cleanup`
 

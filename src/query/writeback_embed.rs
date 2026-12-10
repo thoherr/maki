@@ -116,17 +116,9 @@ impl QueryEngine {
         // to every asset; any explicit scope (query/--asset) still
         // applies through `asset_ids`.
         let mut asset_ids: Vec<String> = if req.all || req.force {
-            let mut stmt = catalog.conn().prepare("SELECT id FROM assets")?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<Vec<_>, _>>()?
+            catalog.list_all_asset_ids()?.into_iter().collect()
         } else {
-            let mut stmt = catalog.conn().prepare(
-                "SELECT DISTINCT v.asset_id FROM recipes r \
-                 JOIN variants v ON r.variant_hash = v.content_hash \
-                 WHERE r.pending_writeback = 1",
-            )?;
-            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-            rows.collect::<Result<Vec<_>, _>>()?
+            catalog.list_asset_ids_with_pending_writeback()?
         };
         if let Some(set) = req.asset_ids {
             asset_ids.retain(|id| set.contains(id));
