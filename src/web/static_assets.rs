@@ -12,9 +12,20 @@ use axum::http::StatusCode;
 /// `/static/browse/<name>`: the sections of the former inline script of
 /// `browse.html`, one file each (architecture audit F22.3).
 pub(crate) const BROWSE_MODULES: &[(&str, &str)] = &[
+    ("form.js", include_str!("static/browse/form.js")),
+    ("page-state.js", include_str!("static/browse/page-state.js")),
     ("batch.js", include_str!("static/browse/batch.js")),
+    ("grid.js", include_str!("static/browse/grid.js")),
+    ("stacks.js", include_str!("static/browse/stacks.js")),
+    ("dragdrop.js", include_str!("static/browse/dragdrop.js")),
+    ("lightbox-bridge.js", include_str!("static/browse/lightbox-bridge.js")),
     ("keyboard.js", include_str!("static/browse/keyboard.js")),
+    ("calendar.js", include_str!("static/browse/calendar.js")),
+    ("map.js", include_str!("static/browse/map.js")),
     ("facets.js", include_str!("static/browse/facets.js")),
+    ("restore-filter.js", include_str!("static/browse/restore-filter.js")),
+    ("browse-context.js", include_str!("static/browse/browse-context.js")),
+    ("shortcuts.js", include_str!("static/browse/shortcuts.js")),
 ];
 
 /// URL of a browse module with a content fingerprint as its query, so the
