@@ -19,7 +19,7 @@ maki shell
 Output:
 
 ```
-maki shell v4.14.0 — type 'help' or 'quit' to exit
+maki shell v4.14.1 — type 'help' or 'quit' to exit
 photos>
 ```
 

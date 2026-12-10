@@ -2,7 +2,7 @@
 
 All notable changes to the Digital Asset Manager are documented here.
 
-## Unreleased
+## v4.14.1 (2026-12-10)
 
 ### Fixed
 
@@ -28,6 +28,8 @@ All notable changes to the Digital Asset Manager are documented here.
 - **Web UI: the `s` stroll shortcut is offered only in AI builds.** In
   the standard build the key led to a missing page and was listed in
   the keyboard help.
+- **`serde_json` 1.0.157.** Lockfile update for three advisories
+  (RUSTSEC-2026-0649, -0650, -0659).
 
 ### Internal
 

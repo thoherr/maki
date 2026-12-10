@@ -1,6 +1,6 @@
 # Component Specification
 
-> **As of v4.14.0 (November 2026).** Reviewed against the code at that
+> **As of v4.14.1 (December 2026).** Reviewed against the code at that
 > version: the data model below matches `src/models/*.rs` and the SQLite
 > schema in `src/catalog/schema.rs` (schema v13), the routes list is
 > generated from `build_router` in `src/web/mod.rs`, and the config
