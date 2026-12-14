@@ -12,7 +12,6 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
 /// Preview output format.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -498,7 +497,7 @@ fn default_vlm_endpoint() -> String {
 }
 
 fn default_vlm_model() -> String {
-    "qwen2.5vl:3b".to_string()
+    "qwen3.5:4b".to_string()
 }
 
 fn default_vlm_max_tokens() -> u32 {
@@ -525,7 +524,7 @@ impl Default for VlmConfig {
     fn default() -> Self {
         Self {
             endpoint: "http://localhost:11434".to_string(),
-            model: "qwen2.5vl:3b".to_string(),
+            model: "qwen3.5:4b".to_string(),
             max_tokens: 500,
             prompt: None,
             timeout: 300,
@@ -921,8 +920,6 @@ fn is_default_browse(b: &BrowseConfig) -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[derive(Default)]
 pub struct CatalogConfig {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_volume: Option<Uuid>,
     #[serde(default)]
     pub preview: PreviewConfig,
     #[serde(default)]
@@ -1070,20 +1067,8 @@ mod tests {
     }
 
     #[test]
-    fn serialize_with_default_volume() {
-        let uuid = Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").unwrap();
-        let config = CatalogConfig {
-            default_volume: Some(uuid),
-            ..Default::default()
-        };
-        let toml_str = toml::to_string_pretty(&config).unwrap();
-        assert!(toml_str.contains("default_volume = \"550e8400-e29b-41d4-a716-446655440000\""));
-    }
-
-    #[test]
     fn parse_empty_config() {
         let config: CatalogConfig = toml::from_str("").unwrap();
-        assert!(config.default_volume.is_none());
         assert_eq!(config.preview, PreviewConfig::default());
         assert_eq!(config.serve, ServeConfig::default());
         assert_eq!(config.import, ImportConfig::default());
@@ -1092,52 +1077,16 @@ mod tests {
     #[test]
     fn parse_comment_only() {
         let config: CatalogConfig = toml::from_str("# maki catalog configuration\n").unwrap();
-        assert!(config.default_volume.is_none());
-    }
-
-    #[test]
-    fn parse_with_default_volume() {
-        let input = "default_volume = \"550e8400-e29b-41d4-a716-446655440000\"\n";
-        let config: CatalogConfig = toml::from_str(input).unwrap();
-        assert_eq!(
-            config.default_volume.unwrap().to_string(),
-            "550e8400-e29b-41d4-a716-446655440000"
-        );
-    }
-
-    #[test]
-    fn parse_default_volume_only_backward_compat() {
-        // Old maki.toml files that only had default_volume should still parse
-        let input = "default_volume = \"550e8400-e29b-41d4-a716-446655440000\"\n";
-        let config: CatalogConfig = toml::from_str(input).unwrap();
-        assert!(config.default_volume.is_some());
         assert_eq!(config.preview, PreviewConfig::default());
     }
 
     #[test]
-    fn round_trip() {
-        let uuid = Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").unwrap();
-        let original = CatalogConfig {
-            default_volume: Some(uuid),
-            ..Default::default()
-        };
-        let toml_str = toml::to_string_pretty(&original).unwrap();
-        let parsed: CatalogConfig = toml::from_str(&toml_str).unwrap();
-        assert_eq!(original.default_volume, parsed.default_volume);
-    }
-
-    #[test]
-    fn round_trip_none() {
-        let original = CatalogConfig::default();
-        let toml_str = toml::to_string_pretty(&original).unwrap();
-        let parsed: CatalogConfig = toml::from_str(&toml_str).unwrap();
-        assert_eq!(original.default_volume, parsed.default_volume);
-    }
-
-    #[test]
-    fn parse_invalid_uuid_errors() {
-        let input = "default_volume = \"not-a-uuid\"\n";
-        assert!(toml::from_str::<CatalogConfig>(input).is_err());
+    fn parse_ignores_removed_default_volume_key() {
+        // `default_volume` was removed in v4.14.2 (nothing ever read it);
+        // a maki.toml that still carries the key must keep loading.
+        let input = "default_volume = \"550e8400-e29b-41d4-a716-446655440000\"\n";
+        let config: CatalogConfig = toml::from_str(input).unwrap();
+        assert_eq!(config.preview, PreviewConfig::default());
     }
 
     #[test]
@@ -1159,7 +1108,6 @@ exclude = ["Thumbs.db", "*.tmp", ".DS_Store"]
 auto_tags = ["inbox", "unreviewed"]
 "#;
         let config: CatalogConfig = toml::from_str(input).unwrap();
-        assert!(config.default_volume.is_some());
         assert_eq!(config.preview.max_edge, 1200);
         assert_eq!(config.preview.format, PreviewFormat::Webp);
         assert_eq!(config.preview.quality, 90);
@@ -1176,7 +1124,6 @@ auto_tags = ["inbox", "unreviewed"]
 max_edge = 1000
 "#;
         let config: CatalogConfig = toml::from_str(input).unwrap();
-        assert!(config.default_volume.is_none());
         assert_eq!(config.preview.max_edge, 1000);
         assert_eq!(config.preview.format, PreviewFormat::Jpeg); // default
         assert_eq!(config.preview.quality, 85); // default
@@ -1187,7 +1134,6 @@ max_edge = 1000
     #[test]
     fn full_round_trip() {
         let original = CatalogConfig {
-            default_volume: None,
             preview: PreviewConfig {
                 max_edge: 1200,
                 format: PreviewFormat::Webp,
@@ -1339,7 +1285,6 @@ max_edge = 1000
     fn load_creates_default_when_no_file() {
         let dir = tempfile::tempdir().unwrap();
         let config = CatalogConfig::load(dir.path()).unwrap();
-        assert!(config.default_volume.is_none());
         assert_eq!(config.preview, PreviewConfig::default());
     }
 
@@ -1347,7 +1292,6 @@ max_edge = 1000
     fn save_and_load_round_trip() {
         let dir = tempfile::tempdir().unwrap();
         let original = CatalogConfig {
-            default_volume: None,
             preview: PreviewConfig {
                 max_edge: 1200,
                 format: PreviewFormat::Webp,

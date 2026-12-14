@@ -140,7 +140,7 @@ maki faces status                               # show per-model face counts and
 Download the MAKI Pro binary or build with `cargo build --features pro` to enable VLM-powered image descriptions. Works with any OpenAI-compatible API server (Ollama, LM Studio, vLLM).
 
 ```
-ollama pull qwen2.5vl:3b                              # download a VLM
+ollama pull qwen3.5:4b                              # download a VLM
 maki describe "type:image" --apply                       # describe images (already-described assets are skipped unless --force)
 maki describe "date:2024-06" --mode tags --apply          # suggest tags via VLM
 maki describe --mode both --volume "Photos" --apply       # both in one pass
@@ -159,7 +159,7 @@ Rust, SQLite, clap, axum, askama, htmx. See [`Cargo.toml`](Cargo.toml) for the f
 
 ## Requirements
 
-- Rust 2021 edition, Rust 1.92 or newer (enforced via `rust-version`; the ONNX Runtime binding behind `--features ai` / `pro` sets the floor)
+- Rust 2021 edition, Rust 1.95 or newer (enforced via `rust-version`; the `rustyline` line editor behind `maki shell` sets the floor)
 - macOS, Linux, or Windows
 
 ## License

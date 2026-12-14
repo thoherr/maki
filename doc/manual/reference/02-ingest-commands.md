@@ -1464,7 +1464,7 @@ Model files are downloaded from HuggingFace on first use. Use `--download` to pr
 : Minimum confidence score to suggest a tag (default: 0.1). Range: 0.0 to 1.0. Higher values produce fewer but more confident suggestions.
 
 **--labels \<FILE\>**
-: Path to a custom labels file (one label per line). Overrides the built-in default labels.
+: Path to a custom vocabulary file: YAML mapping labels to hierarchical tags (see [`maki ai export-vocabulary`](#maki-ai-export-vocabulary)), or a plain `.txt` list with one label per line. Overrides `[ai] labels` and the built-in default vocabulary.
 
 **--apply**
 : Write suggested tags to assets. Without this flag, tags are only reported.
@@ -1479,7 +1479,7 @@ Model files are downloaded from HuggingFace on first use. Use `--download` to pr
 : Show model download status and file sizes. Returns early.
 
 **--list-labels**
-: Print the active label list (one per line) and exit. Shows the built-in defaults, or the labels from `--labels` / `[ai] labels` config if set. Works without a catalog when using defaults. Pipe to a file to create a custom labels blueprint: `maki auto-tag --list-labels > my-labels.txt`. Supports `--json` (outputs a JSON array).
+: Print the active label list (one per line) and exit. Shows the built-in defaults, or the labels from `--labels` / `[ai] labels` config if set. Works without a catalog when using defaults. Pipe to a file for a flat `.txt` label list: `maki auto-tag --list-labels > my-labels.txt` (for a YAML vocabulary with tag mappings use `maki ai export-vocabulary`). Supports `--json` (outputs a JSON array).
 
 **--similar \<ASSET_ID\>**
 : Find the 20 most visually similar assets to the given asset, using stored embeddings. If the target asset has no stored embedding, it is encoded on-the-fly. Other assets must have been previously processed by `auto-tag` or `maki embed`.
@@ -1526,10 +1526,10 @@ Use the larger model for a specific query:
 maki auto-tag "tag:unreviewed" --model siglip-vit-l16-256 --apply
 ```
 
-Use a custom labels file:
+Use a custom vocabulary file:
 
 ```bash
-maki auto-tag --labels my-labels.txt "" --apply
+maki auto-tag --labels my-labels.yaml "" --apply
 ```
 
 Find visually similar images:
@@ -1538,12 +1538,12 @@ Find visually similar images:
 maki auto-tag --similar a1b2c3d4
 ```
 
-Export default labels as a blueprint for customization:
+Export the default vocabulary as a blueprint for customization:
 
 ```bash
-maki auto-tag --list-labels > my-labels.txt
+maki ai export-vocabulary --default > my-labels.yaml
 # Edit the file, then use it:
-maki auto-tag --labels my-labels.txt "" --apply
+maki auto-tag --labels my-labels.yaml "" --apply
 ```
 
 Show model status:
@@ -1832,7 +1832,7 @@ For each asset, the command:
 : Limit to assets on a specific volume.
 
 **--model \<NAME\>**
-: VLM model name. Default from `[vlm] model` in `maki.toml`, or `qwen2.5vl:3b`.
+: VLM model name. Default from `[vlm] model` in `maki.toml`, or `qwen3.5:4b`.
 
 **--endpoint \<URL\>**
 : VLM server base URL. Default from `[vlm] endpoint` in `maki.toml`, or `http://localhost:11434`.

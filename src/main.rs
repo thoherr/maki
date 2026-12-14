@@ -370,7 +370,7 @@ enum Commands {
         #[arg(long, display_order = 10)]
         threshold: Option<f32>,
 
-        /// Path to custom labels file (one label per line)
+        /// Path to a custom vocabulary file: YAML (labels mapped to tags) or a flat .txt list
         #[arg(long, display_order = 11)]
         labels: Option<String>,
 
@@ -487,7 +487,7 @@ enum Commands {
         #[arg(long, display_order = 3)]
         volume: Option<String>,
 
-        /// VLM model name (default from maki.toml or qwen2.5vl:3b)
+        /// VLM model name (default from maki.toml or qwen3.5:4b)
         #[arg(long, display_order = 4)]
         model: Option<String>,
 

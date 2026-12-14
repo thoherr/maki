@@ -1,6 +1,6 @@
 # Component Specification
 
-> **As of v4.14.1 (December 2026).** Reviewed against the code at that
+> **As of v4.14.2 (December 2026).** Reviewed against the code at that
 > version: the data model below matches `src/models/*.rs` and the SQLite
 > schema in `src/catalog/schema.rs` (schema v13), the routes list is
 > generated from `build_router` in `src/web/mod.rs`, and the config
@@ -473,7 +473,6 @@ This is a **derived cache**, not the source of truth. Running `maki rebuild-cata
 **Module**: `src/config.rs` — `CatalogConfig` with one sub-struct per section: `PreviewConfig`, `ServeConfig`, `ImportConfig` (+ `ImportProfile`), `DedupConfig`, `VerifyConfig`, `AiConfig`, `ContactSheetDefaults`, `VlmConfig` (+ `VlmModelConfig` per-model overrides), `BrowseConfig`, `WritebackConfig`, `TrashConfig`, `HistoryConfig`, `CliDefaults`, `GroupConfig`, `WatchConfig`, `AudioConfig`. `CatalogConfig::load(root)` parses the file — the CLI entry point calls it once per invocation and hands the result to every handler through `CliContext` (`ctx.catalog()`), the web server keeps it in `AppState::config()`; `resolve_model_dir()` expands `~/` in `[ai] model_dir`. The settings dialog reads and writes the file through `GET|POST /api/config`, with a JSON Schema derived from the same structs (`schemars`) driving the form.
 
 **Sections** (every field optional; defaults in `src/config.rs`, full documentation in `doc/manual/reference/08-configuration.md`):
-- top level: `default_volume` (UUID; reserved — parsed and preserved, but no command currently reads it)
 - `[preview]`: `max_edge`, `format` (jpeg/webp), `quality`, `smart_max_edge`, `smart_quality`, `generate_on_demand`
 - `[serve]`: `port`, `bind`, `per_page`, `stroll_neighbors`, `stroll_neighbors_max`, `stroll_fanout`, `stroll_fanout_max`, `stroll_discover_pool`, `read_only`, `username`, `password`
 - `[import]`: `exclude`, `auto_tags`, `smart_previews`, `embeddings`, `descriptions`, `[import.profiles.<name>]` (named presets of the same fields)

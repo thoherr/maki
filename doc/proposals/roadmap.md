@@ -2,7 +2,7 @@
 
 Living document tracking planned enhancements. Previous proposals (all implemented or deferred) are in `archive/`. Active proposals are in `doc/proposals/`.
 
-Current version: **v4.14.1** (2026-12-10)
+Current version: **v4.14.2** (2026-12-14)
 
 ---
 
@@ -229,11 +229,6 @@ Not features: work the codebase owes itself. None is scheduled.
   vulnerability). Replace with `jiff` or `time`, keeping the stored
   timestamp format in sidecars and catalog byte-identical. Complexity:
   Medium (timestamps throughout models, sidecars, catalog).
-- **quick-xml 0.42** — deferred in v4.12.3: 14 call sites in
-  `xmp_reader.rs` need porting; the XMP property tests are the safety
-  net.
-- **rustyline 19** — deferred in v4.12.3 because it needed Rust 1.95;
-  the toolchain is past that now, so only the update itself is left.
 - **rustfmt gate** — the tree is not rustfmt-clean (about 2,400 hunks)
   and `cargo fmt --check` is deliberately not in CI; formatting the
   whole tree is a separate decision.
@@ -324,3 +319,4 @@ Design documents for completed features are in `doc/proposals/archive/`. Key mil
 - **v4.13.1**: Tag provenance follow-up. An explicit human add (`maki tag`, detail-page tag field, batch tagging) of a tag the asset already carries from `xmp-import` / `auto-tag` / `vlm` promotes it and its ancestors to `user` (`Asset::promote_tags_to_user`, `TagResult.promoted`): one-way, one undoable operation, no XMP write-back; machine pipelines never change an existing source, and first-source-wins stays the rule everywhere else (an import-profile tag that is also in the XMP stays `user`). Tag-chip tooltips now state the source ("Added by XMP import …" / "Your tag") -- the badge records who added a tag, not whether the XMP file contains it. No schema change. Tests 1,386 standard / 1,573 pro.
 - **v4.14.0**: Facet sidebar + architecture audit Phase 3 (first part). **Facet sidebar**: rows toggle (a second click removes the filter) and rows selected by the current filter are marked; the tag tree collapses and expands (chevrons, top level only at start, expanded branches remembered per browser, Right/Left keys); the list no longer jumps to the top on refresh. **Fixes**: `style.css` linked by content fingerprint (stale styles after an upgrade); `maki undo` order for operations journaled in the same millisecond; a browse-page script error after every results swap (grid thumbnails and the "selected on other pages" hint not refreshed). **Internal (Phase 3)**: `tests/cli.rs` → `tests/cli/` (20 modules, one binary); shared `src/test_support.rs`; catalog and service tests moved to their section files, 18 new service-operation unit tests + migration-from-old, path-separator and pool-concurrency tests; `Catalog::conn()` is `pub(crate)`; crate `publish = false`; `browse.html` 3,380 → 1,495 lines with `static/browse/{batch,keyboard,facets}.js` served under content fingerprints. No schema change. Tests 1,410 standard / 1,597 pro. Phase 3 remainder: other `browse.html` sections, library SQL outside `catalog/`.
 - **v4.14.1**: Bug fixes + architecture audit Phase 3 (second part). **Fixes** (from the November doc audit): batch `relocate` exits 3/4/1 when assets fail; `contact-sheet --sort` is applied; `verify <path>` reports a changed media file as FAILED; `generate-previews` rejects an argument that is not an existing path; the web `s` stroll shortcut is offered only in AI builds; `serde_json` 1.0.157 (RUSTSEC-2026-0649/0650/0659). **Internal**: `browse.html` 1,495 → 170 lines (14 script modules); no SQL in the library outside `catalog/` and the four stores. **Docs**: AI model currency check (December 2026). No schema change. Tests 1,422 standard / 1,609 pro. Phase 3 remainder: service unit tests (refresh, sync-metadata, fix-recipes, describe, AI operations), architecture overview.
+- **v4.14.2**: Maintenance release. **Defaults**: `[vlm] model` default `qwen2.5vl:3b` → `qwen3.5:4b`; top-level `default_volume` removed from `maki.toml` (never read; an old file with the key still loads). **Dependencies**: rustyline 19 (MSRV 1.92 → 1.95), quick-xml 0.42 (twelve `xmp_reader.rs` sites ported to the `str` API), rusqlite 0.44 (SQLite 3.55.0), lofty 0.26, printpdf 0.13, `cargo update` (yanked serde / pin-project-lite replaced); zero vulnerabilities, all direct dependencies current, `ort` still rc.15. **Doc-audit leftovers** (November audit, now closed): dead no-selection branch in Review tags removed, `--labels` help and `[ai] labels` docs describe the YAML vocabulary, sample outputs in the Browse and Search guide match the program, "Six facets" caption in `maki-tagging.png`. Tests: 1090 + 301 + 7 + 14 standard, 1230 + 348 + 7 + 14 pro.

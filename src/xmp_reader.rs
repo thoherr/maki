@@ -411,7 +411,7 @@ fn resolve_prefix(ns_stack: &[Vec<(String, String)>], prefix: &str) -> Option<St
 fn xmlns_decls(e: &quick_xml::events::BytesStart<'_>) -> Vec<(String, String)> {
     let mut decls = Vec::new();
     for attr in e.attributes().flatten() {
-        let key = String::from_utf8_lossy(attr.key.as_ref()).into_owned();
+        let key = attr.key.as_ref().to_string();
         let prefix = if key == "xmlns" {
             Some(String::new())
         } else {
@@ -422,7 +422,7 @@ fn xmlns_decls(e: &quick_xml::events::BytesStart<'_>) -> Vec<(String, String)> {
             // text handler above) rather than quick-xml's escape module —
             // quick-xml doesn't auto-unescape attribute values, so the raw
             // bytes carry entities. One consistent decode path.
-            let uri = xml_unescape(&String::from_utf8_lossy(&attr.value));
+            let uri = xml_unescape(&attr.value);
             decls.push((p, uri));
         }
     }
@@ -544,7 +544,7 @@ fn record_open(
     open_li: &mut Option<(usize, usize)>,
 ) {
     let qname_len = e.name().as_ref().len();
-    let (prefix, local) = split_qname(e.name().as_ref());
+    let (prefix, local) = split_qname(e.name().as_ref().as_bytes());
     let ns = resolve_prefix(ns_stack, &prefix);
 
     if open_desc.is_none()
@@ -655,7 +655,7 @@ fn locate(content: &str) -> XmpLayout {
             }
             Event::End(ref e) => {
                 let elem_depth = depth;
-                let (_, local) = split_qname(e.name().as_ref());
+                let (_, local) = split_qname(e.name().as_ref().as_bytes());
                 if open_li.is_some_and(|(d, _)| d == elem_depth) && local == "li" {
                     let (_, text_start) = open_li.take().unwrap();
                     if let Some(op) = open_prop.as_mut() {
@@ -1410,7 +1410,7 @@ pub(crate) fn parse_xmp(xml: &str) -> XmpData {
     loop {
         match reader.read_event() {
             Ok(Event::Start(ref e)) => {
-                let name = local_name(e.name().as_ref());
+                let name = local_name(e.name().as_ref().as_bytes());
                 handle_open_tag(
                     &name, e, &mut context, &mut in_li,
                     &mut capture_rating, &mut capture_label,
@@ -1418,7 +1418,7 @@ pub(crate) fn parse_xmp(xml: &str) -> XmpData {
                 );
             }
             Ok(Event::Empty(ref e)) => {
-                let name = local_name(e.name().as_ref());
+                let name = local_name(e.name().as_ref().as_bytes());
                 handle_open_tag(
                     &name, e, &mut context, &mut in_li,
                     &mut capture_rating, &mut capture_label,
@@ -1432,10 +1432,11 @@ pub(crate) fn parse_xmp(xml: &str) -> XmpData {
                 // raw. (0.36 gave one combined escaped run that we decoded
                 // with unescape(); the split model resolves entities in the
                 // GeneralRef arm instead.)
-                if let Ok(decoded) = e.decode() {
-                    if in_li || capture_rating || capture_label {
-                        text_buf.push_str(&decoded);
-                    }
+                // 0.42 hands the run over as `str` already; taken as is
+                // (no end-of-line normalisation, as before).
+                if in_li || capture_rating || capture_label {
+                    let raw: &str = e;
+                    text_buf.push_str(raw);
                 }
             }
             // Entity/char reference — 0.41 emits these as their own event.
@@ -1448,8 +1449,9 @@ pub(crate) fn parse_xmp(xml: &str) -> XmpData {
                     if let Ok(Some(c)) = e.resolve_char_ref() {
                         // numeric char ref: &#NN; / &#xNN;
                         text_buf.push(c);
-                    } else if let Ok(name) = e.decode() {
-                        match name.as_ref() {
+                    } else {
+                        let name: &str = e;
+                        match name {
                             "amp" => text_buf.push('&'),
                             "lt" => text_buf.push('<'),
                             "gt" => text_buf.push('>'),
@@ -1468,7 +1470,7 @@ pub(crate) fn parse_xmp(xml: &str) -> XmpData {
                 }
             }
             Ok(Event::End(ref e)) => {
-                let name = local_name(e.name().as_ref());
+                let name = local_name(e.name().as_ref().as_bytes());
                 match name.as_slice() {
                     b"li" => {
                         if in_li {
@@ -1554,7 +1556,7 @@ fn handle_open_tag(
     match name {
         b"Description" => {
             for attr in e.attributes().flatten() {
-                let key = local_name(attr.key.as_ref());
+                let key = local_name(attr.key.as_ref().as_bytes());
                 // Decode entity references — attribute values arrive raw
                 // from quick-xml, and labels can legitimately contain
                 // escaped quotes/ampersands (`19&quot; rack`, `R&amp;D`).
@@ -1563,7 +1565,7 @@ fn handle_open_tag(
                 // Same entity-decode path as the namespace-decl site and
                 // the text handler: our own xml_unescape on the raw
                 // attribute bytes (quick-xml leaves attr values escaped).
-                let val = xml_unescape(&String::from_utf8_lossy(&attr.value));
+                let val = xml_unescape(&attr.value);
                 match key.as_slice() {
                     b"Rating" => {
                         if !val.is_empty() && val != "0" {

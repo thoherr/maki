@@ -30,18 +30,7 @@ The web UI's **Settings** entry (top nav, next to Maintain) opens a schema-drive
 
 ## Top-Level Fields
 
-### default_volume
-
-- **Type:** UUID string (optional)
-- **Default:** none
-
-Reserved. The field is parsed and preserved when `maki.toml` is rewritten, but no command currently reads it: `maki import` always determines the volume from the path being imported (the registered volume whose mount point contains it).
-
-```toml
-default_volume = "550e8400-e29b-41d4-a716-446655440000"
-```
-
-Find your volume UUIDs with `maki volume list --json`.
+There are none: every setting lives in a section. The former top-level `default_volume` key was removed in v4.14.2, because no command ever read it (`maki import` determines the volume from the path being imported). A `maki.toml` that still contains the key loads as before; the key is ignored and can be deleted.
 
 ---
 
@@ -518,7 +507,7 @@ Minimum confidence score for a tag to be suggested. Higher values produce fewer 
 - **Type:** string (file path, optional)
 - **Default:** none (uses built-in ~100 photography categories)
 
-Path to a custom labels file (one label per line). When set, overrides the built-in default labels. The CLI `--labels` flag overrides this value.
+Path to a custom vocabulary file. The primary form is YAML, mapping each label the classifier scores to the hierarchical tag (or tags) to apply; start from `maki ai export-vocabulary --default > my-labels.yaml`. A plain `.txt` file with one label per line is still accepted (each label is applied as is). When set, the file replaces the built-in default vocabulary. The CLI `--labels` flag overrides this value.
 
 ### model_dir
 
@@ -569,7 +558,7 @@ Maximum number of results returned by `text:` semantic search queries. This is t
 ```toml
 [ai]
 threshold = 0.3
-labels = "my-labels.txt"
+labels = "my-labels.yaml"
 model_dir = "~/.maki/models"
 prompt = "a photograph of {}"
 execution_provider = "auto"
@@ -610,9 +599,9 @@ provider's current vision-model list for the exact identifier.
 ### model
 
 - **Type:** string
-- **Default:** `"qwen2.5vl:3b"`
+- **Default:** `"qwen3.5:4b"`
 
-Model name passed to the VLM server. For Ollama, this is the model tag (e.g., `moondream`, `qwen2.5vl:3b`, `qwen3.5:4b`). For cloud APIs, this is the model identifier (e.g., `gpt-6-astra`).
+Model name passed to the VLM server. For Ollama, this is the model tag (e.g., `moondream`, `qwen3.5:4b`, `gemma4:e4b`). For cloud APIs, this is the model identifier (e.g., `gpt-6-astra`).
 
 **Recommended models for photography** (tested with Ollama on Apple Silicon):
 
@@ -736,7 +725,7 @@ This is useful when different models need different timeouts, context sizes, or 
 
 ```toml
 [vlm]
-model = "qwen2.5vl:3b"
+model = "qwen3.5:4b"
 timeout = 300
 
 [vlm.model_config."qwen3-vl:4b"]
@@ -760,7 +749,7 @@ The `--endpoint`, `--model`, `--prompt`, `--max-tokens`, `--timeout`, `--tempera
 ```toml
 [vlm]
 endpoint = "http://localhost:11434"
-model = "qwen2.5vl:3b"
+model = "qwen3.5:4b"
 max_tokens = 500
 timeout = 300
 temperature = 0.7
@@ -770,7 +759,7 @@ num_ctx = 0
 top_p = 0.0
 top_k = 0
 repeat_penalty = 0.0
-# models = ["qwen2.5vl:3b", "moondream"]
+# models = ["qwen3.5:4b", "moondream"]
 # prompt = "Custom prompt here."
 
 # Per-model overrides (optional)
@@ -1072,10 +1061,6 @@ bpm_command = "/Users/me/.venvs/beats/bin/beat_this"
 A complete `maki.toml` with all options set and annotated:
 
 ```toml
-# Reserved: parsed and preserved, but no command currently reads it.
-# Find volume UUIDs with: maki volume list --json
-default_volume = "550e8400-e29b-41d4-a716-446655440000"
-
 [preview]
 # Maximum pixel size of the longest edge for thumbnails.
 max_edge = 1200
@@ -1167,7 +1152,7 @@ copyright = "© 2026 Thomas Herrmann"
 [ai]
 model = "siglip-vit-b16-256"
 threshold = 0.3
-# labels = "my-labels.txt"
+# labels = "my-labels.yaml"
 model_dir = "~/.maki/models"
 prompt = "a photograph of {}"
 # GPU acceleration (included automatically on macOS Pro builds).
@@ -1195,7 +1180,7 @@ create_sidecars = false
 # VLM image description settings (Pro).
 [vlm]
 endpoint = "http://localhost:11434"
-model = "qwen2.5vl:3b"
+model = "qwen3.5:4b"
 max_tokens = 500
 timeout = 300
 temperature = 0.7
@@ -1205,7 +1190,7 @@ concurrency = 1
 # Downscale images to this longest edge before sending (0 = no resizing).
 max_image_edge = 0
 # Models offered in web UI dropdown (empty = only default model, no dropdown).
-# models = ["qwen2.5vl:3b", "moondream"]
+# models = ["qwen3.5:4b", "moondream"]
 # prompt = "Describe this photograph concisely."
 # Sampling parameters (0 = not set, use server default).
 # num_ctx = 4096
@@ -1297,7 +1282,6 @@ When a field is absent from `maki.toml`, these defaults apply:
 
 | Field | Default |
 |-------|---------|
-| `default_volume` | none |
 | `preview.max_edge` | `800` |
 | `preview.format` | `"jpeg"` |
 | `preview.quality` | `85` |
@@ -1339,7 +1323,7 @@ When a field is absent from `maki.toml`, these defaults apply:
 | `ai.face_min_confidence` | `0.7` |
 | `ai.text_limit` | `50` |
 | `vlm.endpoint` | `"http://localhost:11434"` |
-| `vlm.model` | `"qwen2.5vl:3b"` |
+| `vlm.model` | `"qwen3.5:4b"` |
 | `vlm.max_tokens` | `500` |
 | `vlm.prompt` | none (built-in) |
 | `vlm.mode` | `"describe"` |

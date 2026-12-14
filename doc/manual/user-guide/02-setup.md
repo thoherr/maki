@@ -19,7 +19,7 @@ The Windows archives are `.zip` files (`maki-VERSION-windows-x86_64.zip`, `maki-
 Extract the archive and copy the `maki` binary to a directory on your `PATH`:
 
 ```bash
-tar xzf maki-4.14.1-macos-arm64-pro.tar.gz
+tar xzf maki-4.14.2-macos-arm64-pro.tar.gz
 cp maki /usr/local/bin/
 ```
 
@@ -27,13 +27,13 @@ Verify the installation:
 
 ```bash
 maki --version
-# MAKI:     maki 4.14.1
-# MAKI Pro: maki 4.14.1 Pro
+# MAKI:     maki 4.14.2
+# MAKI Pro: maki 4.14.2 Pro
 ```
 
 ### Building from source
 
-MAKI is written in Rust. You need a working Rust toolchain (rustc + cargo), version 1.92 or newer. Install one via [rustup](https://rustup.rs/) if you have not already.
+MAKI is written in Rust. You need a working Rust toolchain (rustc + cargo), version 1.95 or newer. Install one via [rustup](https://rustup.rs/) if you have not already.
 
 ```bash
 git clone https://github.com/thoherr/maki.git

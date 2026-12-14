@@ -566,8 +566,8 @@ Ollama runs in the background on `http://localhost:11434`. On macOS and Windows,
 **3. Pull a vision model:**
 
 ```bash
-# Recommended: good balance of quality, speed, and memory
-ollama pull qwen2.5vl:3b
+# Recommended (the default model): good balance of quality, speed, and memory
+ollama pull qwen3.5:4b
 
 # Faster, lighter alternative for batch processing
 ollama pull moondream
@@ -580,7 +580,7 @@ ollama pull qwen2.5vl:7b
 
 ```bash
 maki describe --check
-# Connected to http://localhost:11434. 2 model(s) available: qwen2.5vl:3b, moondream:latest
+# Connected to http://localhost:11434. 2 model(s) available: qwen3.5:4b, moondream:latest
 ```
 
 ### Model Recommendations
@@ -588,14 +588,14 @@ maki describe --check
 | Model | Size | RAM | Speed (M3 Pro) | Best For |
 |-------|------|-----|-----------------|----------|
 | **Moondream 2B** `moondream` | 1.7 GB | ~2 GB | ~3--5s | Large batch processing |
-| **Qwen2.5-VL 3B** `qwen2.5vl:3b` | 2.0 GB | ~3 GB | ~8--12s | Daily use (default) |
+| **Qwen3.5 4B** `qwen3.5:4b` | 3.3 GB | ~4 GB | not timed | Daily use (default since v4.14.2) |
+| **Qwen2.5-VL 3B** `qwen2.5vl:3b` | 2.0 GB | ~3 GB | ~8--12s | Lighter alternative (default up to v4.14.1) |
 | **Gemma 3 4B** `gemma3:4b` | 3.3 GB | ~4 GB | ~10--15s | Strong reasoning |
 | **Qwen2.5-VL 7B** `qwen2.5vl:7b` | 4.7 GB | ~6 GB | ~20--36s | Best quality, key assets |
 
-These are the well-tested defaults. The current model generations —
-**Qwen3.5** (`qwen3.5:4b` as the everyday upgrade from the default,
-`qwen3.5:9b` for a quality jump) and **Gemma 4** (`gemma4:e4b` as the
-upgrade from Gemma 3 4B) — are covered with size and speed comparisons
+More of the current model generations —
+**Qwen3.5** (`qwen3.5:9b` for a quality jump over the default) and
+**Gemma 4** (`gemma4:e4b` as the upgrade from Gemma 3 4B) — are covered with size and speed comparisons
 in the [VLM Model Guide](../reference/10-vlm-models.md).
 
 All models use GPU automatically on macOS (Metal), Linux (CUDA), and Windows (CUDA/DirectML) when run through Ollama.
@@ -612,7 +612,7 @@ Any server implementing the OpenAI-compatible `/v1/chat/completions` API works:
 # Example: LM Studio
 [vlm]
 endpoint = "http://localhost:1234"
-model = "qwen2.5vl-3b"
+model = "qwen3.5-4b"
 ```
 
 ### Using Cloud APIs
@@ -695,7 +695,7 @@ Persistent settings go in `maki.toml`:
 ```toml
 [vlm]
 endpoint = "http://localhost:11434"
-model = "qwen2.5vl:3b"
+model = "qwen3.5:4b"
 max_tokens = 500
 timeout = 300
 temperature = 0.7

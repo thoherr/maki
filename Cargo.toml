@@ -1,10 +1,11 @@
 [package]
 name = "maki"
-version = "4.14.1"
+version = "4.14.2"
 edition = "2021"
-# Enforced floor for every feature set; `ort` (ai/pro) declares 1.92 and the
-# standard build has no reason to lag behind it (see doc/qa-report F27).
-rust-version = "1.92"
+# Enforced floor for every feature set: `rustyline` 19 uses `cfg_select!`
+# (stable since Rust 1.95) without declaring a `rust-version` of its own;
+# `ort` (ai/pro) declares 1.92 (see doc/qa-report F27).
+rust-version = "1.95"
 description = "A digital asset manager for large collections of images and videos"
 license = "Apache-2.0"
 # A binary, not a library for others: the `maki` lib target exists for the
@@ -15,7 +16,7 @@ publish = false
 anyhow = "1"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
-rusqlite = { version = "0.41", features = ["bundled", "functions", "fallible_uint"] }
+rusqlite = { version = "0.44", features = ["bundled", "functions", "fallible_uint"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_norway = "0.9"
@@ -24,23 +25,23 @@ thiserror = "2"
 image = "0.25"
 imageproc = { version = "0.27", default-features = false, features = ["text"] }
 ab_glyph = "0.2"
-lofty = "0.25"
+lofty = "0.26"
 kamadak-exif = "0.6"
-quick-xml = "0.41"
+quick-xml = "0.42"
 regex = "1"
 toml = "1"
 toml_edit = "0.25"
 schemars = { version = "1", features = ["uuid1"] }
 glob-match = "0.2"
 unicode-normalization = "0.1"
-rustyline = { version = "18", features = ["derive"] }
+rustyline = { version = "19", features = ["derive"] }
 uuid = { version = "1", features = ["v4", "v5", "serde"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 axum = "0.8"
 tower-http = { version = "0.7", features = ["fs"] }
 askama = "0.16"
-printpdf = { version = "0.12", default-features = false, features = ["jpeg"] }
+printpdf = { version = "0.13", default-features = false, features = ["jpeg"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["std", "ndarray", "download-binaries", "tls-native", "copy-dylibs"] }
 ndarray = { version = "0.17", optional = true }

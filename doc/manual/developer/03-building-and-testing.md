@@ -37,7 +37,7 @@ A standard build (no features) has none of these; `maki --help` lists them under
 
 ### Requirements
 
-- **Rust edition**: 2021; minimum Rust **1.92**, enforced by `rust-version` in `Cargo.toml` for every feature set (the `ort` ONNX Runtime binding behind `ai` / `pro` declares 1.92; the standard build would compile on 1.89 but is not supported there). CI tracks stable.
+- **Rust edition**: 2021; minimum Rust **1.95**, enforced by `rust-version` in `Cargo.toml` for every feature set (`rustyline` 19, the line editor behind `maki shell`, needs 1.95; the `ort` ONNX Runtime binding behind `ai` / `pro` declares 1.92). CI tracks stable.
 - **Platforms**: macOS, Linux, Windows
 - **SQLite**: Bundled via `rusqlite` with the `bundled` feature (no system SQLite required)
 
@@ -50,11 +50,11 @@ cargo test
 cargo test --features pro
 ```
 
-Both feature matrices must pass before a release. The suite consists of four targets; the counts below are the single place in the manual where they are recorded (as of v4.14.1):
+Both feature matrices must pass before a release. The suite consists of four targets; the counts below are the single place in the manual where they are recorded (as of v4.14.2):
 
 | Target | Command | Standard build | `--features pro` |
 |--------|---------|----------------|------------------|
-| Unit tests (`src/**`, incl. the web harness) | `cargo test --lib` | 1095 | 1235 |
+| Unit tests (`src/**`, incl. the web harness) | `cargo test --lib` | 1090 | 1230 |
 | CLI integration tests (`tests/cli/`) | `cargo test --test cli` | 301 | 348 |
 | XMP property tests (`tests/xmp_proptest.rs`) | `cargo test --test xmp_proptest` | 7 | 7 |
 | Doc tests | `cargo test --doc` | 14 | 14 |

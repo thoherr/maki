@@ -2,6 +2,73 @@
 
 All notable changes to the Digital Asset Manager are documented here.
 
+## v4.14.2 (2026-12-14)
+
+Maintenance release: dependency updates, two default changes, and the
+last open items from the November documentation audit.
+
+### Changed
+
+- **Default VLM model is `qwen3.5:4b`** (was `qwen2.5vl:3b`). It is
+  the current Qwen generation in the same size class (about 3.3 GB
+  download, about 4 GB RAM). `maki describe`, `import --describe` and
+  the web Describe button use it when `[vlm] model` is not set and no
+  `--model` is given. **Action needed** if you relied on the old
+  default: run `ollama pull qwen3.5:4b`, or keep the previous model
+  with `[vlm] model = "qwen2.5vl:3b"` in `maki.toml`. A configured
+  model is not affected.
+- **`default_volume` removed from `maki.toml`.** The top-level key was
+  parsed and written back but never read by any command. A file that
+  still contains it loads as before; the key is ignored and can be
+  deleted. It no longer appears in the settings dialog or the
+  configuration schema.
+- **Minimum Rust version is 1.95** (was 1.92) for building from
+  source, required by `rustyline` 19. The release binaries are not
+  affected.
+
+### Fixed
+
+- **Web UI: dead "no selection" branch removed from Review tags.** The
+  button is in the batch toolbar and only reachable with a selection;
+  the handler no longer carries a second path that resolved the whole
+  filter result. To review everything a filter matches, select all
+  matching assets first, as the manual describes. No behaviour change.
+- **`auto-tag --labels` help text** describes the file as a
+  vocabulary: YAML (labels mapped to tags) or a flat `.txt` list. It
+  said "one label per line" only.
+
+### Dependencies
+
+- **`rustyline` 18 → 19**, **`quick-xml` 0.41 → 0.42** (names,
+  attribute values and text arrive as `str`; twelve call sites in
+  `xmp_reader.rs` ported, XMP reading and write-back unchanged, covered
+  by the XMP property tests), **`rusqlite` 0.41 → 0.44** (bundled
+  SQLite 3.55.0), **`lofty` 0.25 → 0.26**, **`printpdf` 0.12 → 0.13**;
+  the last three compile without source changes.
+- **`cargo update`** for the lockfile (among others tokio 1.54.2,
+  toml 1.2, zip 9.9, webpki-root-certs 1.0.12); this also replaces the
+  yanked `serde` 1.0.229 and `pin-project-lite` 0.2.17. `cargo audit`
+  reports no vulnerabilities; the four unmaintained-crate notices
+  (chrono, paste, ttf-parser, basic-toml) are unchanged. All direct
+  dependencies are at their latest release; `ort` stays at
+  `2.0.0-rc.15` (no final 2.0.0 yet).
+
+### Documentation
+
+- **Sample outputs in the Browse and Search guide match the program.**
+  `search`, `show` and `stats` examples showed upper-case formats,
+  file names with extension, timestamps without offset, truncated
+  hashes without the `sha256:` prefix and thousands separators; none
+  of these is what `maki` prints.
+- **Tagging guide illustration:** the caption inside
+  `maki-tagging.png` said "Seven facets"; the photo carries tags from
+  six. Re-rendered with the corrected caption.
+- **`[ai] labels` and `--labels`** are documented as a vocabulary
+  file with YAML as the primary form; examples use `my-labels.yaml`.
+- **Specification:** Review tags is described as selection-only.
+- VLM guide, ingest guide, configuration reference and README updated
+  for the new default model, the removed key and the Rust version.
+
 ## v4.14.1 (2026-12-10)
 
 ### Fixed

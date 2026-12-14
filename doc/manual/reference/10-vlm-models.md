@@ -11,7 +11,7 @@ MAKI tries the **Ollama native API** (`/api/generate`) first, falling back to th
 ## Quick Start
 
 1. Install [Ollama](https://ollama.com) (or another backend — see [Backends](#backends) below).
-2. Pull a model: `ollama pull qwen2.5vl:3b`
+2. Pull a model: `ollama pull qwen3.5:4b` (the default `[vlm] model` since v4.14.2)
 3. Test connectivity: `maki describe --check`
 4. Describe assets: `maki describe "" --apply --log` (assets that already have a description are skipped unless `--force` is given)
 
@@ -24,7 +24,7 @@ To switch models, either set `[vlm] model` in `maki.toml` or pass `--model` on t
 The answer is usually "stick with what works." The descriptions you're getting from your current model are good enough for *navigation* — that's the bar `maki describe` is trying to clear, not poet-grade prose. The clearest upgrade paths from popular defaults:
 
 - `gemma3:4b` → `gemma4:e4b` — same effective compute, native multimodal (vs Gemma 3's bolt-on projector), 128K context, native system prompts. Similar latency on equivalent hardware.
-- `qwen2.5vl:3b` → `qwen3.5:4b` — the current Qwen generation (natively multimodal, no separate `-VL`) at the same size class; or `qwen3.5:9b` for a clear quality jump. The `qwen3-vl` line (`qwen3-vl:4b`/`:8b`) is the well-trodden previous generation and still an excellent choice if you prefer it.
+- `qwen2.5vl:3b` (the default up to v4.14.1) → `qwen3.5:4b` (the default since v4.14.2) — the current Qwen generation (natively multimodal, no separate `-VL`) at the same size class; or `qwen3.5:9b` for a clear quality jump. To stay on the old model, set `[vlm] model = "qwen2.5vl:3b"`. The `qwen3-vl` line (`qwen3-vl:4b`/`:8b`) is the well-trodden previous generation and still an excellent choice if you prefer it.
 - `moondream` → `gemma4:e2b` — same speed bracket, much better visual reasoning.
 
 Upgrading helps in specific cases:
@@ -74,7 +74,8 @@ All timings measured on Apple M3 Pro (18 GB) with Ollama, using preview images (
 
 | Model | RAM `\newline`{=latex} Download | Speed | Notes |
 |-------------------:|---------:|--------:|:----------------------------------------------------------------------|
-| **Qwen2.5-VL 3B** `qwen2.5vl:3b` | **3 GB** `\newline`{=latex} (2.0 GB) | 8--12s | **Default.** Best balance of speed, quality, and resource use. Very good quality. |
+| **Qwen3.5 4B** `qwen3.5:4b` | **4 GB** `\newline`{=latex} (3.3 GB) | not timed | **Default** since v4.14.2. Current Qwen generation, natively multimodal; same size class as Qwen2.5-VL 3B. |
+| **Qwen2.5-VL 3B** `qwen2.5vl:3b` | **3 GB** `\newline`{=latex} (2.0 GB) | 8--12s | Default up to v4.14.1. Good balance of speed, quality, and resource use. Very good quality. |
 | **Gemma 4 E4B** `gemma4:e4b` | **10 GB** `\newline`{=latex} (9.6 GB) | 10--15s | **Recommended upgrade from Gemma 3 4B.** Native multimodal, 128K context, native system prompts. |
 | **Qwen3-VL 8B** `qwen3-vl:8b` | **6 GB** `\newline`{=latex} (5.2 GB) | 15--20s | Excellent quality, noticeably better than 2.5-VL. Previous-gen; see Qwen3.5/3.6 below for the current line. |
 | **Qwen3-VL 4B** `qwen3-vl:4b` | **4 GB** `\newline`{=latex} (2.8 GB) | 10--15s | Good step up from Qwen2.5-VL 3B without much extra RAM. Very good quality. |
@@ -120,7 +121,7 @@ is the still-solid previous generation.
 | Model | RAM `\newline`{=latex} Download | Notes |
 |-------------------:|---------:|:----------------------------------------------------------------------|
 | **Qwen3.5 2B** `qwen3.5:2b` | **3 GB** | Budget / batch; fast. (A `qwen3.5:0.8b` tag exists too -- too small for useful photo descriptions.) |
-| **Qwen3.5 4B** `qwen3.5:4b` | **4 GB** | **Recommended everyday upgrade from Qwen2.5-VL 3B** — same class, current architecture. |
+| **Qwen3.5 4B** `qwen3.5:4b` | **4 GB** | **MAKI default** since v4.14.2; successor to Qwen2.5-VL 3B — same class, current architecture. |
 | **Qwen3.5 9B** `qwen3.5:9b` | **8 GB** | Clear quality jump; the sweet spot when RAM allows. |
 | **Qwen3.5 27B** `qwen3.5:27b` | **20 GB** | High quality on a workstation. |
 | **Qwen3.5 35B** `qwen3.5:35b` | **24 GB** | Largest widely-available variant. |
@@ -225,7 +226,7 @@ The simplest setup. Ollama manages model downloads, quantization, and serves an 
 
 ```bash
 # Pull a model
-ollama pull qwen2.5vl:3b
+ollama pull qwen3.5:4b
 
 # The server starts automatically; default endpoint is http://localhost:11434
 maki describe --check
@@ -235,7 +236,7 @@ maki describe --check
 # maki.toml
 [vlm]
 endpoint = "http://localhost:11434"
-model = "qwen2.5vl:3b"
+model = "qwen3.5:4b"
 ```
 
 **Supported models:** All models with Ollama vision support — Qwen2.5-VL, Qwen3-VL, Qwen3.5, Qwen3.8, Gemma 3, Gemma 4, LLaVA, Moondream — and, on Ollama releases from late August 2026 onwards, Qwen3.6 (see the vision note above). Keep Ollama current (v0.40.x at the time of writing, December 2026); most "vision silently missing" reports trace back to an old Ollama rather than the model.
@@ -443,8 +444,8 @@ maki describe --model qwen3-vl:8b --timeout 300 --asset a1b2c3d4
 ```toml
 [vlm]
 endpoint = "http://localhost:11434"
-model = "qwen2.5vl:3b"                  # the default for plain `maki describe`
-models = ["qwen2.5vl:3b", "qwen3-vl:8b", "moondream:latest"]  # web UI dropdown
+model = "qwen3.5:4b"                    # the default for plain `maki describe`
+models = ["qwen3.5:4b", "qwen3-vl:8b", "moondream:latest"]  # web UI dropdown
 max_image_edge = 512                    # global: resize before sending
 timeout = 300                           # global: client waits up to 5 min
 

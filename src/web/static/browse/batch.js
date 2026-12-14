@@ -910,10 +910,9 @@
     var reviewTagsBtn = document.getElementById('batch-review-tags');
     if (reviewTagsBtn) {
         reviewTagsBtn.addEventListener('click', function() {
-            if (batchBusy) return;
-            // No-selection path: review every asset matching the current
-            // filter (same /api/all-ids URL the Shift-Cmd-A selection uses).
-            // Selected path: review just the chosen subset.
+            // The toolbar is only visible while something is selected; to
+            // review everything the filter matches, select all first.
+            if (selected.size === 0 || batchBusy) return;
             var startReview = function(ids) {
                 if (!ids || ids.length === 0) return;
                 if (!confirm('Compute tag suggestions for ' + ids.length + ' asset(s)?\n\nThis runs the AI classifier on each image (roughly 1–2 s per image on CPU; faster on GPU). No tags are applied — you review each suggested tag\'s candidate set in the next step.')) return;
@@ -935,18 +934,7 @@
                 });
             };
 
-            if (selected.size > 0) {
-                startReview(Array.from(selected));
-                return;
-            }
-            // No manual selection — pull every ID matching the live filter.
-            MAKI.api.get('/api/all-ids' + window.location.search)
-                .then(function(data) {
-                    startReview(data.ids || []);
-                })
-                .catch(function(err) {
-                    alert('Could not resolve the current filter: ' + err.message);
-                });
+            startReview(Array.from(selected));
         });
     }
 

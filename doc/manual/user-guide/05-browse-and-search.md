@@ -170,8 +170,8 @@ Control how search results are displayed with `--format` or `-q`.
 
 ```
 $ maki search "sunset"
-a1b2c3d4  IMG_1234.jpg [image] (JPEG) — 2026-01-15T10:30:00
-e5f6a7b8  DSC_5678.nef [image] (NEF) — 2026-01-14T16:45:00
+a1b2c3d4  IMG_1234 [image] (jpg) — 2026-01-15T10:30:00+00:00
+e5f6a7b8  DSC_5678 [image] (nef) — 2026-01-14T16:45:00+00:00
 
 2 result(s)
 ```
@@ -188,7 +188,7 @@ e5f6a7b8-1234-5678-9abc-def012345678
 
 ```
 $ maki search "sunset" --format full
-a1b2c3d4  IMG_1234.jpg [image] (JPEG) — 2026-01-15T10:30:00 tags:sunset,landscape A golden sunset over the mountains
+a1b2c3d4  IMG_1234 [image] (jpg) — 2026-01-15T10:30:00+00:00 tags:sunset,landscape A golden sunset over the mountains
 ```
 
 **JSON** (`--format json` or `--json`) -- structured JSON array:
@@ -198,8 +198,11 @@ $ maki search "sunset" --json
 [
   {
     "asset_id": "a1b2c3d4-5678-9abc-def0-123456789abc",
-    "original_filename": "IMG_1234.jpg",
+    "name": "IMG_1234",
     "asset_type": "image",
+    "created_at": "2026-01-15T10:30:00+00:00",
+    "original_filename": "IMG_1234.jpg",
+    "format": "jpg",
     ...
   }
 ]
@@ -224,7 +227,7 @@ maki search "rating:5" --format '{name}\n  {description}\n'
 | `{name}` | Asset name (falls back to filename) |
 | `{filename}` | Original filename |
 | `{type}` | Asset type (image, video, audio, etc.) |
-| `{format}` | File format (JPEG, NEF, MOV, etc.) |
+| `{format}` | File format, lowercase (jpg, nef, mov, etc.) |
 | `{date}` | Creation date |
 | `{tags}` | Comma-separated tags |
 | `{description}` | Asset description |
@@ -339,7 +342,7 @@ The human-readable output includes:
 Asset: a1b2c3d4-5678-9abc-def0-123456789abc
 Name:  Golden Sunset
 Type:  image
-Date:  2026-01-15T10:30:00
+Date:  2026-01-15T10:30:00+00:00
 Tags:  sunset, landscape, mountains
 Rating: ★★★★★ (5/5)
 Label: Red
@@ -347,16 +350,16 @@ Description: A golden sunset over the mountain range
 Preview: /path/to/catalog/previews/a1/a1b2c3d4...jpg
 
 Variants:
-  [original] DSC_1234.NEF (NEF, 48.2 MB)
-    Hash: abc123def456...
+  [original] DSC_1234.NEF (nef, 48.2 MB)
+    Hash: sha256:abc123def456...
     Location: Photos → Capture/2026-01-15/DSC_1234.NEF
     camera_make: NIKON CORPORATION
     camera_model: NIKON Z 9
     focal_length: 70.0
     f_number: 8.0
     iso: 200
-  [export] DSC_1234-Edit.tif (TIFF, 120.5 MB)
-    Hash: def789abc012...
+  [export] DSC_1234-Edit.tif (tif, 120.5 MB)
+    Hash: sha256:def789abc012...
     Location: Photos → Export/2026-01-15/DSC_1234-Edit.tif
 
 Recipes:
@@ -470,9 +473,9 @@ The `maki stats` command provides an overview of your catalog's contents and hea
 ```
 $ maki stats
 Catalog Overview
-  Assets:    12,847
-  Variants:  18,203
-  Recipes:   9,614
+  Assets:    12847
+  Variants:  18203
+  Recipes:   9614
   Volumes:   3 (2 online, 1 offline)
   Total size: 1.8 TB
 ```
@@ -485,19 +488,19 @@ Catalog Overview
   ...
 
 Asset Types
-  image         11,204  (87.2%)
-  video          1,412  (11.0%)
-  audio            231  (1.8%)
+  image         11204  (87.2%)
+  video          1412  (11.0%)
+  audio           231  (1.8%)
 
 Variant Formats
-  NEF            8,100
-  JPEG           6,543
-  TIFF           2,104
-  MOV            1,412
+  nef            8100
+  jpg            6543
+  tif            2104
+  mov            1412
 
 Recipe Formats
-  xmp            7,200
-  cos            2,414
+  xmp            7200
+  cos            2414
 ```
 
 ### Per-Volume Details
@@ -509,32 +512,35 @@ Catalog Overview
 
 Volumes
   Photos [online]
-    Assets: 10,234  Variants: 14,567  Recipes: 7,890
+    Assets: 10234  Variants: 14567  Recipes: 7890
     Size: 1.2 TB  Directories: 342
-    Formats: NEF, JPEG, TIFF, MOV
-    Verified: 14,200/14,567 (97.5%)
-    Oldest verification: 2026-01-01T08:00:00
+    Formats: nef, jpg, tif, mov
+    Verified: 14200/14567 (97.5%)
+    Oldest verification: 2026-01-01T08:00:00.412345+00:00
   Backup [offline]
-    Assets: 8,412  Variants: 12,100  Recipes: 5,200
+    Assets: 8412  Variants: 12100  Recipes: 5200
     Size: 980.4 GB  Directories: 298
-    Formats: NEF, JPEG, TIFF
-    Verified: 12,100/12,100 (100.0%)
-    Oldest verification: 2025-12-15T14:30:00
+    Formats: nef, jpg, tif
+    Verified: 12100/12100 (100.0%)
+    Oldest verification: 2025-12-15T14:30:00.108733+00:00
 ```
 
 ### Tag Statistics
 
 ```
 $ maki stats --tags
+Catalog Overview
+  ...
+
 Tags
   Unique tags:     145
-  Tagged assets:   9,876
-  Untagged assets: 2,971
+  Tagged assets:   9876
+  Untagged assets: 2971
 
   Top Tags
-    landscape               1,234
-    portrait                  987
-    street                    654
+    landscape            1234
+    portrait              987
+    street                654
     ...
 ```
 
@@ -542,17 +548,20 @@ Tags
 
 ```
 $ maki stats --verified
+Catalog Overview
+  ...
+
 Verification
-  Total locations:    26,667
-  Verified:           26,300
-  Unverified:            367
+  Total locations:    26667
+  Verified:           26300
+  Unverified:         367
   Coverage:           98.6%
-  Oldest verified:    2025-12-15T14:30:00
-  Newest verified:    2026-02-22T19:00:00
+  Oldest verified:    2025-12-15T14:30:00.108733+00:00
+  Newest verified:    2026-02-22T19:00:00.957210+00:00
 
   Per Volume
-    Photos [online]: 14,200/14,567 (97.5%)
-    Backup [offline]: 12,100/12,100 (100.0%)
+    Photos [online]: 14200/14567 (97.5%)
+    Backup [offline]: 12100/12100 (100.0%)
 ```
 
 ### Combined and Tuned Output
